@@ -1,0 +1,47 @@
+# Java 底层与性能工程
+
+> 状态：**试点中**。唯一已建正文是 [ThreadPoolExecutor](thread-pool/thread-pool-executor.md)，其余主题待学习。
+
+## 定位
+
+研究 JVM、并发、内存模型与性能分析的底层机制。与 [07-performance-engineering](../07-performance-engineering/README.md) 的边界：**机制在 02，容量评估与压测实验在 07**；同一主题只保留一处正文真源。
+
+## 前置
+
+- [治理规则](../00-governance/README.md)
+- [阶段计划](../01-roadmap/phase-plan.md)
+- [ThreadPoolExecutor 试点任务](thread-pool/task.md)
+
+## 学习顺序
+
+1. 试点：ThreadPoolExecutor（前置 → 调用链 → 5 个实验 → 练习 → 答辩）
+2. Java Memory Model / happens-before
+3. 并发与 JUC：AQS、CAS、锁优化
+4. JVM：内存结构、对象分配、G1 / ZGC 适用边界
+5. 虚拟线程与传统线程池的取舍
+6. JFR、async-profiler、火焰图与源码分析
+
+> 一次只推进一个知识点，完成闭环再扩充。不要批量生成正文。
+
+## 主题索引
+
+| 主题 | 状态 | 入口 |
+|---|---|---|
+| ThreadPoolExecutor | draft + 实验已运行 | [知识文档](thread-pool/thread-pool-executor.md) / [任务](thread-pool/task.md) / [练习](thread-pool/exercises.md) |
+| jvm | planned | 待创建 |
+| java-memory-model | planned | 待创建 |
+| concurrency | planned | 待创建 |
+| juc | planned | 待创建 |
+| thread-pool | 试点中 | 见上 |
+| virtual-threads | planned | 待创建 |
+| performance-analysis | planned | 待创建 |
+| source-code-analysis | planned | 待创建 |
+
+## 本模块 Gate
+
+引用 [质量 Gate](../00-governance/quality-gates.md)。本模块特有验收：能复现并解释线程数、队列、拒绝、线程回收行为；能定位 CPU/内存/GC 问题；核心目标 L4，专项可到 L5。
+
+## 关联项目
+
+- [性能实验室](../10-projects/project-04-performance-lab/thread-pool/README.md)：线程池实验的唯一实现载体。
+- 交易与调度项目复用机制，不重写线程池正文。

@@ -1,0 +1,32 @@
+# 构建与生成产物
+target/
+.build/
+out/
+dist/
+*.class
+
+# 临时与会话目录
+.session_tmps/
+tmp/
+temp/
+*.tmp
+*.log
+
+# Python / 编辑器
+__pycache__/
+*.py[cod]
+.idea/
+.vscode/
+*.swp
+
+# 凭据与环境（禁止提交）
+.env
+.env.*
+*.pem
+*.key
+secrets/
+credentials.json
+
+# 系统文件
+.DS_Store
+Thumbs.db

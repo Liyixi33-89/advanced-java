@@ -1,0 +1,38 @@
+# 数据架构与存储治理
+
+> 状态：**待学习**。目前只有索引，没有正文。
+
+## 定位
+
+从“会建表、会写 SQL”升级为“能设计数据架构、治理容量与一致性”。覆盖 MySQL 内核、Redis 体系、分库分表、数据迁移与一致性边界。与 [04-distributed-system](../04-distributed-system/README.md) 的边界：单机/存储内核机制在此，跨服务一致性协议在 04。
+
+## 前置
+
+- [阶段计划](../01-roadmap/phase-plan.md) L-P2
+- [版本政策](../00-governance/version-policy.md)：MySQL、Redis 具体版本在实施前做 ADR
+- [线程池试点](../02-java-advanced/thread-pool/task.md)个人验收后再进入本模块
+
+## 学习顺序
+
+1. InnoDB 存储结构与 B+Tree、索引设计、执行计划
+2. MVCC、锁与事务隔离
+3. 主从复制与延迟治理
+4. 分库分表、数据迁移与对账
+5. Redis Cluster、缓存一致性、热点 Key、内存治理
+6. 数据一致性专题
+
+## 主题索引
+
+| 子域 | 主题 | 状态 |
+|---|---|---|
+| mysql | innodb-internals / index-optimization / transaction-and-lock / sharding / replication / performance-governance | planned |
+| redis | cluster-architecture / cache-consistency / hotkey-governance / memory-governance | planned |
+| 通用 | data-migration / data-consistency | planned |
+
+## 本模块 Gate
+
+引用 [质量 Gate](../00-governance/quality-gates.md)。特有验收：给出索引与容量方案、迁移校验与数据对账、缓存一致性边界与热点治理实验；禁止用示例数据冒充压测结果。
+
+## 关联项目
+
+- [交易项目](../10-projects/project-01-trading-platform/README.md)：库存、资金与幂等的唯一实现载体。

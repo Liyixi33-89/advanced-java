@@ -1,0 +1,20 @@
+# 版本政策
+
+## 本轮实际环境
+
+2026-12-08 本机：Temurin OpenJDK 21.0.12.1，Maven 3.9.14，Windows 11 / Windows PowerShell。
+线程池试点仅用 JDK 标准库，目标 Java 21；不新增第三方 Java 库，不自动安装组件。
+POM 固定已核对本地缓存的插件版本，Maven 离线验证与 JDK 原生命令分别留证。
+
+## 待选技术
+
+Spring Boot / Cloud / Alibaba、MySQL、Redis、RocketMQ、etcd 的具体版本在项目实施前做 ADR，核对官方兼容矩阵、支持周期和客户端/服务端组合。
+历史 Boot 3.2 / Cloud 2023 等建议不代表 2026 推荐或已认证。不要写“最新稳定”充当具体版本，不硬编码没有来源的 LTS 截止日。
+
+## 升级
+
+固定精确版本与复現环境；升级先在分支跑编译、契约、功能、故障测试，再更新 ADR 与报告。
+协议变化有 schemaVersion 和兼容策略；破坏性变更说明迁移与回退。
+JDK 源码内部实现会变化，例如 AQS 的旧版方法不可直接当 JDK 21 调用链，必须定位当前版本源码。
+
+版本来源索引：[官方文档](../13-resources/official-docs.md) 与 [源码](../13-resources/source-code.md)。此轮未联网核查所有组件，选择留到实际项目开始。
