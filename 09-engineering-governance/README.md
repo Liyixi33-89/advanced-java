@@ -37,3 +37,14 @@
 ## 关联项目
 
 - 治理规则已应用于线程池试点：[验证报告](../10-projects/project-04-performance-lab/thread-pool/verification.md)。
+
+## 目录入口（仅索引）
+
+- [code-quality](code-quality/README.md)
+- [automated-testing](automated-testing/README.md)
+- [ci-cd](ci-cd/README.md)
+- [docker-kubernetes](docker-kubernetes/README.md)
+- [security](security/README.md)
+- [cost-optimization](cost-optimization/README.md)
+- [engineering-efficiency](engineering-efficiency/README.md)
+- [code-review](code-review/README.md)

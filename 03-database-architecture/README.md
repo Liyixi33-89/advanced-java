@@ -36,3 +36,20 @@
 ## 关联项目
 
 - [交易项目](../10-projects/project-01-trading-platform/README.md)：库存、资金与幂等的唯一实现载体。
+
+## 目录入口（仅索引）
+
+- [mysql](mysql/README.md)
+- [mysql/innodb-internals](mysql/innodb-internals/README.md)
+- [mysql/index-optimization](mysql/index-optimization/README.md)
+- [mysql/transaction-and-lock](mysql/transaction-and-lock/README.md)
+- [mysql/sharding](mysql/sharding/README.md)
+- [mysql/replication](mysql/replication/README.md)
+- [mysql/performance-governance](mysql/performance-governance/README.md)
+- [redis](redis/README.md)
+- [redis/cluster-architecture](redis/cluster-architecture/README.md)
+- [redis/cache-consistency](redis/cache-consistency/README.md)
+- [redis/hotkey-governance](redis/hotkey-governance/README.md)
+- [redis/memory-governance](redis/memory-governance/README.md)
+- [data-migration](data-migration/README.md)
+- [data-consistency](data-consistency/README.md)

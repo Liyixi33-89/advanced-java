@@ -30,3 +30,12 @@
 ## 关联项目
 
 - [验收模板](../.ai/templates/assessment.md)中的答辩问题为本模块的输入。
+
+## 目录入口（仅索引）
+
+- [java-deep-dive](java-deep-dive/README.md)
+- [system-design](system-design/README.md)
+- [architecture-design](architecture-design/README.md)
+- [troubleshooting](troubleshooting/README.md)
+- [project-defense](project-defense/README.md)
+- [technical-decision](technical-decision/README.md)

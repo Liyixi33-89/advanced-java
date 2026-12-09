@@ -12,6 +12,7 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {".git", ".session_tmps", "target", ".build", "__pycache__", ".idea", ".vscode"}
@@ -32,6 +33,16 @@ REQUIRED_FILES = [
     "02-java-advanced/thread-pool/exercises.md",
     "10-projects/project-04-performance-lab/thread-pool/README.md",
     "10-projects/project-04-performance-lab/thread-pool/verification.md",
+    "10-projects/project-04-performance-lab/thread-pool/pom.xml",
+    "02-java-advanced/thread-pool/README.md",
+    *[f"00-governance/{name}.md" for name in (
+        "knowledge-base-rules", "documentation-standard", "learning-workflow",
+        "quality-gates", "version-policy", "glossary")],
+    *[f"01-roadmap/{name}.md" for name in (
+        "learning-roadmap", "competency-matrix", "learning-progress", "phase-plan", "assessment-standard")],
+    *[f".ai/prompts/{name}.md" for name in (
+        "generate-knowledge", "explain-topic", "generate-lab", "architecture-review",
+        "code-review", "failure-analysis", "assessment", "weekly-review")],
 ]
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 EXTERNAL_PREFIXES = ("http://", "https://", "mailto:", "data:", "tel:")
@@ -47,9 +58,20 @@ def markdown_files(root: Path) -> list[Path]:
 
 
 def check_fences(text: str) -> list[str]:
-    lines = [i for i, line in enumerate(text.splitlines(), 1) if line.lstrip().startswith("```")]
-    if len(lines) % 2:
-        return [f"unclosed code fence: last opening at line {lines[-1]}"]
+    opening: tuple[str, int, int] | None = None
+    for number, line in enumerate(text.splitlines(), 1):
+        match = re.match(r"^\s{0,3}(`{3,}|~{3,})(.*)$", line)
+        if not match:
+            continue
+        marker, suffix = match.groups()
+        if opening is None:
+            if marker[0] == "`" and "`" in suffix:
+                continue
+            opening = (marker[0], len(marker), number)
+        elif marker[0] == opening[0] and len(marker) >= opening[1] and not suffix.strip():
+            opening = None
+    if opening:
+        return [f"unclosed code fence: opening at line {opening[2]}"]
     return []
 
 
@@ -62,8 +84,14 @@ def check_links(path: Path, text: str, root: Path) -> list[str]:
         relative = target.split("#", 1)[0]
         if not relative:
             continue
+        relative = unquote(relative)
+        if Path(relative).is_absolute() or re.match(r"^[A-Za-z]:", relative):
+            issues.append(f"non-relative internal link: {target}")
+            continue
         resolved = (path.parent / relative).resolve()
-        if not resolved.exists():
+        if not resolved.is_relative_to(root.resolve()):
+            issues.append(f"link escapes repository: {target}")
+        elif not resolved.exists():
             issues.append(f"broken link: {target} -> {relative}")
     return issues
 
@@ -77,19 +105,32 @@ def self_test(root: Path) -> list[str]:
         sample = tmp_path / "sample.md"
         sample.write_text("see [good](exists.md)\n", encoding="utf-8")
 
-        if check_links(sample, "see [bad](missing.md)\n", root):
+        if check_links(sample, "see [bad](missing.md)\n", tmp_path):
             pass
         else:
             failures.append("self-test FAIL: broken link negative sample was not detected")
 
-        if check_links(sample, "see [good](exists.md)\n", root):
+        if check_links(sample, "see [good](exists.md)\n", tmp_path):
             failures.append("self-test FAIL: valid link positive sample was rejected")
+
+        if not check_links(sample, "see [outside](../exists.md)\n", tmp_path):
+            failures.append("self-test FAIL: escaping repository link was not detected")
+        if not check_links(sample, "see [absolute](/exists.md)\n", tmp_path):
+            failures.append("self-test FAIL: absolute internal link was not detected")
+        if not check_links(sample, "see [windows](C:/exists.md)\n", tmp_path):
+            failures.append("self-test FAIL: Windows absolute link was not detected")
 
         if not check_fences("```java\ncode\n"):
             failures.append("self-test FAIL: unclosed fence negative sample was not detected")
 
         if check_fences("```java\ncode\n```\n"):
             failures.append("self-test FAIL: balanced fence positive sample was rejected")
+        if not check_fences("````java\ncode\n```\n"):
+            failures.append("self-test FAIL: shorter closing fence was accepted")
+        if not check_fences("~~~java\ncode\n```\n"):
+            failures.append("self-test FAIL: mismatched closing fence was accepted")
+        if check_fences("~~~java\ncode\n~~~\n"):
+            failures.append("self-test FAIL: valid tilde fence was rejected")
     return failures
 
 

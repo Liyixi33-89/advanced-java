@@ -1,0 +1,24 @@
+# redis · 主题入口
+
+> 内容状态：planned。仅建立前置、学习顺序和验收入口，不表示已经学习或已有可运行实现。
+
+## 前置与顺序
+
+先读 [所属模块](../README.md)，按其中学习顺序确认前置；再读 [阶段计划](../../01-roadmap/phase-plan.md)。
+本主题执行“前置检查 → 原理/源码 → 最小实验 → 工程应用 → 方案评审 → 能力验收 → 复盘”，一次一个核心问题。
+
+## 当前任务
+
+暂无独立正文或新实现。按 [知识模板](../../.ai/templates/knowledge.md) 准备一个有范围、机制边界、替代方案、故障场景与证据的任务；不批量生成材料。
+
+## Gate 与关联
+
+服从 [质量 Gate](../../00-governance/quality-gates.md) 及所属模块特有判据；真实结果记录到 [学习进度](../../01-roadmap/learning-progress.md)，不得自动 completed。
+项目实现从 [项目索引](../../10-projects/README.md) 选择；案例和答辩必须引用真实证据，不复制正文或编造经验。
+
+## 子主题
+
+- [cluster-architecture](cluster-architecture/README.md)
+- [cache-consistency](cache-consistency/README.md)
+- [hotkey-governance](hotkey-governance/README.md)
+- [memory-governance](memory-governance/README.md)

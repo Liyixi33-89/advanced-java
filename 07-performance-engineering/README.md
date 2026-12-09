@@ -38,3 +38,14 @@
 
 - [性能实验室](../10-projects/project-04-performance-lab/thread-pool/README.md)：线程池实验载体。
 - 容量与压测结果回馈三大项目，不在本项目重复造机制。
+
+## 目录入口（仅索引）
+
+- [performance-methodology](performance-methodology/README.md)
+- [profiling](profiling/README.md)
+- [load-testing](load-testing/README.md)
+- [capacity-planning](capacity-planning/README.md)
+- [gc-tuning](gc-tuning/README.md)
+- [sql-optimization](sql-optimization/README.md)
+- [cache-optimization](cache-optimization/README.md)
+- [bottleneck-analysis](bottleneck-analysis/README.md)

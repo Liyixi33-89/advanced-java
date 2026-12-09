@@ -5,6 +5,8 @@
 2026-12-08 本机：Temurin OpenJDK 21.0.12.1，Maven 3.9.14，Windows 11 / Windows PowerShell。
 线程池试点仅用 JDK 标准库，目标 Java 21；不新增第三方 Java 库，不自动安装组件。
 POM 固定已核对本地缓存的插件版本，Maven 离线验证与 JDK 原生命令分别留证。
+2026-12-09 补充：resources 3.3.1、compiler 3.14.0、surefire 3.5.3、jar 3.4.2；Maven 仅编译打包，行为断言走 `tools/verify-thread-pool.ps1`。
+未使用额外 antrun 测试执行插件：其 Ant 1.10.12 依赖未在本机缓存，离线试跑失败后移除，未下载新依赖。
 
 ## 待选技术
 

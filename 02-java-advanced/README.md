@@ -27,15 +27,15 @@
 
 | 主题 | 状态 | 入口 |
 |---|---|---|
-| ThreadPoolExecutor | draft + 实验已运行 | [知识文档](thread-pool/thread-pool-executor.md) / [任务](thread-pool/task.md) / [练习](thread-pool/exercises.md) |
-| jvm | planned | 待创建 |
-| java-memory-model | planned | 待创建 |
-| concurrency | planned | 待创建 |
-| juc | planned | 待创建 |
+| ThreadPoolExecutor | experimentally-verified（仅资产；个人待验收） | [知识文档](thread-pool/thread-pool-executor.md) / [任务](thread-pool/task.md) / [练习](thread-pool/exercises.md) |
+| jvm | planned | 见下方目录入口；正文待学习 |
+| java-memory-model | planned | 见下方目录入口；正文待学习 |
+| concurrency | planned | 见下方目录入口；正文待学习 |
+| juc | planned | 见下方目录入口；正文待学习 |
 | thread-pool | 试点中 | 见上 |
-| virtual-threads | planned | 待创建 |
-| performance-analysis | planned | 待创建 |
-| source-code-analysis | planned | 待创建 |
+| virtual-threads | planned | 见下方目录入口；正文待学习 |
+| performance-analysis | planned | 见下方目录入口；正文待学习 |
+| source-code-analysis | planned | 见下方目录入口；正文待学习 |
 
 ## 本模块 Gate
 
@@ -45,3 +45,14 @@
 
 - [性能实验室](../10-projects/project-04-performance-lab/thread-pool/README.md)：线程池实验的唯一实现载体。
 - 交易与调度项目复用机制，不重写线程池正文。
+
+## 目录入口（仅索引）
+
+- [jvm](jvm/README.md)
+- [java-memory-model](java-memory-model/README.md)
+- [concurrency](concurrency/README.md)
+- [juc](juc/README.md)
+- [thread-pool](thread-pool/README.md)
+- [virtual-threads](virtual-threads/README.md)
+- [performance-analysis](performance-analysis/README.md)
+- [source-code-analysis](source-code-analysis/README.md)

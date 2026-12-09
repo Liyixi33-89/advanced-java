@@ -37,3 +37,15 @@
 ## 关联项目
 
 - [调度平台](../10-projects/project-02-distributed-scheduler/README.md)：选举、租约、任务 attempt、fencing 的唯一实现载体。
+
+## 目录入口（仅索引）
+
+- [distributed-transaction](distributed-transaction/README.md)
+- [consistency-model](consistency-model/README.md)
+- [distributed-lock](distributed-lock/README.md)
+- [distributed-coordination](distributed-coordination/README.md)
+- [distributed-id](distributed-id/README.md)
+- [idempotency](idempotency/README.md)
+- [message-reliability](message-reliability/README.md)
+- [service-governance](service-governance/README.md)
+- [fault-tolerance](fault-tolerance/README.md)

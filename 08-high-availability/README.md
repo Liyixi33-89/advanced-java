@@ -37,3 +37,15 @@
 ## 关联项目
 
 - 三大项目（[交易](../10-projects/project-01-trading-platform/README.md)、[调度](../10-projects/project-02-distributed-scheduler/README.md)、[配置](../10-projects/project-03-config-governance/README.md)）提供真实演练证据。
+
+## 目录入口（仅索引）
+
+- [high-availability-design](high-availability-design/README.md)
+- [fault-isolation](fault-isolation/README.md)
+- [rate-limiting](rate-limiting/README.md)
+- [circuit-breaking](circuit-breaking/README.md)
+- [graceful-degradation](graceful-degradation/README.md)
+- [disaster-recovery](disaster-recovery/README.md)
+- [chaos-engineering](chaos-engineering/README.md)
+- [observability](observability/README.md)
+- [slo-sla-error-budget](slo-sla-error-budget/README.md)

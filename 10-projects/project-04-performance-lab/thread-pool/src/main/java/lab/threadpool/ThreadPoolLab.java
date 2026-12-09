@@ -155,6 +155,8 @@ public final class ThreadPoolLab {
     private static boolean experiment5() {
         System.out.println("== E5 任务异常与线程替换 ==");
         AtomicReference<Throwable> observed = new AtomicReference<>();
+        AtomicReference<Thread> failedWorker = new AtomicReference<>();
+        AtomicReference<Thread> replacementWorker = new AtomicReference<>();
         AtomicInteger completed = new AtomicInteger();
         CountDownLatch afterLatch = new CountDownLatch(1);
         ThreadPoolExecutor pool = new ThreadPoolExecutor(
@@ -170,19 +172,27 @@ public final class ThreadPoolLab {
         };
 
         pool.execute(() -> {
+            failedWorker.set(Thread.currentThread());
             throw new IllegalStateException("lab-exception");
         });
         boolean run = waitUntil(afterLatch::getCount, count -> count == 0, 3000);
         Throwable seen = observed.get();
-        pool.execute(completed::incrementAndGet);
+        pool.execute(() -> {
+            replacementWorker.set(Thread.currentThread());
+            completed.incrementAndGet();
+        });
         run &= waitUntil(completed::get, value -> value == 1, 3000);
+        run &= waitUntil(pool::getCompletedTaskCount, value -> value == 2, 3000);
         int completedTasks = (int) pool.getCompletedTaskCount();
+        boolean replaced = failedWorker.get() != null && replacementWorker.get() != null
+                && failedWorker.get() != replacementWorker.get();
         System.out.println("E5 observed=" + (seen == null ? "null" : seen.getClass().getSimpleName())
-                + " completedTasks=" + completedTasks + " poolSize=" + pool.getPoolSize());
+                + " completedTasks=" + completedTasks + " poolSize=" + pool.getPoolSize()
+                + " replaced=" + replaced);
 
         boolean ok = check("E5", run && seen instanceof IllegalStateException
-                        && completedTasks == 2 && pool.getPoolSize() == 1,
-                "expect observed=IllegalStateException completedTasks=2 poolSize=1");
+                        && completedTasks == 2 && pool.getPoolSize() == 1 && replaced,
+                "expect observed=IllegalStateException completedTasks=2 poolSize=1 replaced=true");
         return shutdown(pool, new CountDownLatch(0)) && ok;
     }
 

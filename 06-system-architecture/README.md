@@ -38,3 +38,15 @@
 
 - [交易项目](../10-projects/project-01-trading-platform/README.md)：DDD 与 ADR 的唯一实现载体。
 - [架构案例库](../11-architecture-cases/README.md)收录带证据的分析，不复制本项目正文。
+
+## 目录入口（仅索引）
+
+- [architecture-fundamentals](architecture-fundamentals/README.md)
+- [ddd](ddd/README.md)
+- [modular-monolith](modular-monolith/README.md)
+- [microservices](microservices/README.md)
+- [event-driven](event-driven/README.md)
+- [cqrs](cqrs/README.md)
+- [domain-modeling](domain-modeling/README.md)
+- [architecture-evolution](architecture-evolution/README.md)
+- [technical-decision](technical-decision/README.md)

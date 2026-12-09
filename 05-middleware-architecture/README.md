@@ -35,3 +35,13 @@
 ## 关联项目
 
 - [交易项目](../10-projects/project-01-trading-platform/README.md)、[调度平台](../10-projects/project-02-distributed-scheduler/README.md)按需接入中间件，机制正文不重复。
+
+## 目录入口（仅索引）
+
+- [rocketmq](rocketmq/README.md)
+- [kafka](kafka/README.md)
+- [elasticsearch](elasticsearch/README.md)
+- [gateway](gateway/README.md)
+- [nacos](nacos/README.md)
+- [sentinel](sentinel/README.md)
+- [middleware-selection](middleware-selection/README.md)
