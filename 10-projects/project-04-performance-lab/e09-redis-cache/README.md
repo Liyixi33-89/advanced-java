@@ -4,11 +4,11 @@
 
 ## 预测（运行前）
 
-本地 Redis 3.0.504：SET/DECR/GET 后库存为 99；负结果写入 `__NULL__` 并带 60s TTL；热点 key TTL 设为 2 后 TTL 返回 1～2。
+本地 Redis 3.0.504：SET/DECR/GET 后库存为 99；负结果写入空值标记（NEGATIVE_MARKER 字符串）并带 60s TTL；热点 key TTL 设为 2 后 TTL 返回 1～2。
 
 ## 断言
 
-hitAndAtomicDecrement: stock == 99, negativeCache: missing == __NULL__, ttlSet: ttl 在 1..2。
+hitAndAtomicDecrement: stock == 99；negativeCache: missing == NEGATIVE_MARKER；ttlSet: ttl 在 1..2。
 
 ## 运行方式
 
