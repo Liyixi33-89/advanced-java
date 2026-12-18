@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TEXT_SUFFIXES = {".md", ".java", ".xml", ".yml", ".yaml", ".py", ".ps1", ".txt", ".json", ".toml", ".properties"}
-SKIP_PARTS = {".git", ".session_tmps", ".build", "target", "node_modules", "__pycache__"}
+SKIP_PARTS = {".git", ".session_tmps", ".build", ".build-e02-e12", "target", "node_modules", "__pycache__"}
 PATTERNS = [
     ("private key", re.compile(r"-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----")),
     ("github token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b")),
