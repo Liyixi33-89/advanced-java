@@ -16,13 +16,13 @@
 
 stdout:
 
-```
+```text
 E06 rounds=20 sink=-189760 survivors=4
 ASSERT allocationCompleted OK survivors=4
 RESULT PASS E06
 ```
-stderr: 空。
 
+stderr: 空。
 
 附加观测：G1 `e06-g1.log` 53 行（如 `Pause Young ... 2.071ms`、`1.576ms`），ZGC `e06-zgc.log` 25 行；JVM 参数 `-Xms128m -Xmx128m`。
 

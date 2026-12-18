@@ -16,7 +16,7 @@
 
 stdout:
 
-```
+```text
 ASSERT atomicCount OK count=400000
 ASSERT synchronizedCount OK count=400000
 ASSERT reentrantLockCount OK count=400000
@@ -24,8 +24,8 @@ E03 atomicMs=13.8 syncMs=13.0 lockMs=15.0 threads=4 ops=400000
 ASSERT allMethodsPositive OK all counters completed
 RESULT PASS E03
 ```
-stderr: 空。
 
+stderr: 空。
 
 ## 局限
 

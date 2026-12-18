@@ -16,13 +16,13 @@
 
 stdout:
 
-```
+```text
 ASSERT idempotentRetry OK balance=900 expected=900 dedupeSize=1
 ASSERT fencingRejectsOldLeader OK newWrite=true oldWrite=false value=new-leader-value
 RESULT PASS E11
 ```
-stderr: 空。
 
+stderr: 空。
 
 ## 局限
 

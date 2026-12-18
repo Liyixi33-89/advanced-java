@@ -16,14 +16,14 @@
 
 stdout:
 
-```
+```text
 ASSERT raceCheckThenAct OK final=1 expected=1 (lost update)
 ASSERT volatileStopFlag OK workerStopped=true
 ASSERT atomicCounter OK unsafe=64558 atomic=160000 expected=160000
 RESULT PASS E02
 ```
-stderr: 空。
 
+stderr: 空。
 
 ## 局限
 

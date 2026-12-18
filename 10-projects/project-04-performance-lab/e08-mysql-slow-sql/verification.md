@@ -16,15 +16,16 @@
 
 stdout:
 
-```
+```text
 E08 SQL loaded bytes=767
 ASSERT sqlLoaded OK bytes=767
 RESULT PASS E08
 ```
+
 stderr: 空。
 
-
 附加观测（临时 MySQL 8.0.45，端口 13306，20 万行）：
+
 ```text
 索引前: EXPLAIN type=index key=PRIMARY rows=100020; deep LIMIT 100000,20 计时 79.5ms（含 mysql CLI 启动）
 建 idx_user_created(user_id, created_at): EXPLAIN type=ref key=idx_user_created rows=40

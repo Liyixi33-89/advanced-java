@@ -16,14 +16,14 @@
 
 stdout:
 
-```
+```text
 ASSERT hitAndAtomicDecrement OK stock=99
 ASSERT negativeCache OK missing=__NULL__
 ASSERT ttlSet OK ttl=2
 RESULT PASS E09
 ```
-stderr: 空。
 
+stderr: 空。
 
 ## 局限
 

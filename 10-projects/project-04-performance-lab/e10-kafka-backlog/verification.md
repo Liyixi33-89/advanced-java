@@ -16,7 +16,7 @@
 
 stdout:
 
-```
+```text
 E10 topic=lab-e10-backlog-1797578425079 partitions=3
 E10 messages=300 partitions=3 produceMs=262 singleConsumerMs=11027 singleConsumed=300 multiConsumerMs=4168 multiConsumed=300
 ASSERT topicPartitions OK partitions=3
@@ -25,8 +25,8 @@ ASSERT multiConsumerProcessedAll OK processed=300
 ASSERT partitionParallelismSpeedsUp OK singleMs=11027 multiMs=4168
 RESULT PASS E10
 ```
-stderr: 空。
 
+stderr: 空。
 
 附加观测：Kafka 4.1.2 单节点 KRaft（临时目录、1 副本、3 分区），`produceMs=262`，`singleConsumerMs=11027`，`multiConsumerMs=4168`；未调用 deleteTopics（规避 Windows LogDirFailure）。
 

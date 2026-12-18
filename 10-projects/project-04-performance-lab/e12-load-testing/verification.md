@@ -16,15 +16,15 @@
 
 stdout:
 
-```
+```text
 E12 requests=3000 success=3000 errors=0 errorRate=0.00% elapsedMs=1661 qps=1806.1 P50=12ms P95=21ms P99=1055ms
 E12 environment=java:21.0.12.1 os:Windows 11/amd64 cpus=16 maxMemoryMB=16344
 ASSERT loadCompletes OK success=3000 expected=3000
 ASSERT latencyPercentilesOrdered OK P50=12 P95=21 P99=1055 qps=1806.140878988561
 RESULT PASS E12
 ```
-stderr: 空。
 
+stderr: 空。
 
 附加观测：`requests=3000 success=3000 errors=0 errorRate=0.00% elapsedMs=1661 qps=1806.1 P50=12ms P95=21ms P99=1055ms`；环境 `java:21.0.12.1 os:Windows 11/amd64 cpus=16 maxMemoryMB=16344`。
 

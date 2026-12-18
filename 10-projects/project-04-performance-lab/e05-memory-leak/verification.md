@@ -16,7 +16,7 @@
 
 stdout:
 
-```
+```text
 E05 retainedMB=16
 E05 retainedMB=32
 E05 retainedMB=48
@@ -24,8 +24,8 @@ E05 retainedMB=64
 ASSERT retainedChunks OK chunks=64 usedMB=71
 RESULT PASS E05
 ```
-stderr: 空。
 
+stderr: 空。
 
 附加观测：`jcmd <pid> GC.class_histogram` 中 `[B` 2729 个实例共 50487456 字节；`GC.heap_dump` 生成 70296879 字节的 `e05.hprof`（仅本地，不入库）。
 

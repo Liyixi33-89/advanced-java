@@ -16,13 +16,13 @@
 
 stdout:
 
-```
+```text
 E04 iterations=67618878 checksum=-2941853440418062354
 ASSERT hotspotRan OK iterations=67618878 checksum=-2941853440418062354
 RESULT PASS E04
 ```
-stderr: 空。
 
+stderr: 空。
 
 附加观测：JFR 文件 `.build-e02-e12/logs/e04.jfr`（253077 字节），`jfr summary` 显示 `jdk.ExecutionSample` 472 次；`jfr print --events jdk.ExecutionSample` 样本落在 `CpuHotspotLab.main` 第 19 行。
 

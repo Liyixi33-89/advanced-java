@@ -16,13 +16,13 @@
 
 stdout:
 
-```
+```text
 E07 virtualMs=252 platformMs=2053 tasks=1000 platformThreads=100 sleepMs=200
 ASSERT virtualFasterForBlocking OK virtual=252ms platform=2053ms
 RESULT PASS E07
 ```
-stderr: 空。
 
+stderr: 空。
 
 ## 局限
 
