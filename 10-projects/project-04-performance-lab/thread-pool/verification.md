@@ -98,7 +98,6 @@ E4 使用 `SynchronousQueue`，两个任务都进入工作线程，因此 `start
 - `largestPoolSize`、线程命名、JFR 观测尚未纳入，留待 L-P1 后续专题。
 - 机器 PASS 只说明资产通过；个人是否达到 L4 仍需 [学习者提交与评审](../../../01-roadmap/assessment-standard.md)。
 
-
 ## 2026-12-09 续作复核（当前结论）
 
 ### 范围和环境
@@ -205,10 +204,10 @@ stderr:
 
 ```text
 Exception in thread "e5-1" java.lang.IllegalStateException: lab-exception
-	at lab.threadpool.ThreadPoolLab.lambda$experiment5$7(ThreadPoolLab.java:176)
-	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
-	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
-	at java.base/java.lang.Thread.run(Thread.java:1583)
+	    at lab.threadpool.ThreadPoolLab.lambda$experiment5$7(ThreadPoolLab.java:176)
+    at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+    at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+    at java.base/java.lang.Thread.run(Thread.java:1583)
 ```
 
 #### NEG（退出码 1）

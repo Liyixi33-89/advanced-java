@@ -4,17 +4,17 @@
 
 | 主题 | 入口 | 用途 |
 |---|---|---|
-| JDK 21 | https://docs.oracle.com/en/java/javase/21/ | Java 规范、API、工具 |
-| OpenJDK | https://openjdk.org/ | JDK 提案与源码主线 |
-| MySQL 8.0 | https://dev.mysql.com/doc/refman/8.0/en/ | InnoDB、事务、复制 |
-| Redis | https://redis.io/docs/ | 数据结构、Cluster、持久化 |
-| Kafka | https://kafka.apache.org/documentation/ | 存储模型、投递语义 |
-| RocketMQ | https://rocketmq.apache.org/docs/quick-start/ | 消息模型与部署 |
-| Elasticsearch | https://www.elastic.co/guide/index.html | 索引与查询 |
-| Spring Boot | https://docs.spring.io/spring-boot/index.html | 版本与兼容矩阵 |
-| Spring Cloud Alibaba | https://sca.aliyun.com/ | 组件版本对应关系 |
-| Nacos | https://nacos.io/docs/latest/overview/ | 注册与配置 |
-| Sentinel | https://sentinelguard.io/zh-cn/docs/introduction.html | 流量治理 |
+| JDK 21 | <https://docs.oracle.com/en/java/javase/21/> | Java 规范、API、工具 |
+| OpenJDK | <https://openjdk.org/> | JDK 提案与源码主线 |
+| MySQL 8.0 | <https://dev.mysql.com/doc/refman/8.0/en/> | InnoDB、事务、复制 |
+| Redis | <https://redis.io/docs/> | 数据结构、Cluster、持久化 |
+| Kafka | <https://kafka.apache.org/documentation/> | 存储模型、投递语义 |
+| RocketMQ | <https://rocketmq.apache.org/docs/quick-start/> | 消息模型与部署 |
+| Elasticsearch | <https://www.elastic.co/guide/index.html> | 索引与查询 |
+| Spring Boot | <https://docs.spring.io/spring-boot/index.html> | 版本与兼容矩阵 |
+| Spring Cloud Alibaba | <https://sca.aliyun.com/> | 组件版本对应关系 |
+| Nacos | <https://nacos.io/docs/latest/overview/> | 注册与配置 |
+| Sentinel | <https://sentinelguard.io/zh-cn/docs/introduction.html> | 流量治理 |
 
 ## 版本纪律
 

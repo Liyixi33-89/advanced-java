@@ -1,0 +1,8 @@
+# Markdown lint 项目配置：保留可读性规则，关闭与长篇知识表格冲突的行长硬限制
+config:
+  MD013: false
+  MD034: false
+  MD033: true
+  MD010: false
+  MD047: true
+  MD012: true

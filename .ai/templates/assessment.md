@@ -4,7 +4,7 @@
 |---|---|
 | 学习者 | <姓名/标识> |
 | 任务 | <任务文件路径> |
-| 日期 | <YYYY-MM-DD> |
+| 日期 | `<YYYY-MM-DD>` |
 | 原先等级 | <L0～L5 / 待评估> |
 | 目标等级 | <L2～L5> |
 | 个人状态 | <not_started / in_progress / awaiting_assessment / blocked / completed> |
