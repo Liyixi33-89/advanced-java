@@ -22,6 +22,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-thread-pool.ps1
 检查工具必须自测断链/围栏未闭合负样本；实验测试进程失败必须非零退出，不用输出关键词冒充成功。
 Maven 验证见实验 README；若插件未缓存，先报告环境阻塞，不能未经请求下载新依赖。
 
+## 自动验收报告（任务结束必交）
+
+每次 Agent 任务结束输出：改动文件清单、执行过的命令与退出码、通过/失败/阻塞/未运行项、原始报告路径、局限与下一步；不得只写“已完成”。
+Markdown/元数据检查由 `tools/check_repository.py`；JUnit 由 Maven Surefire（`mvn -f ... verify`）执行；发布安全由 `tools/check_security.py` 与 GitHub Actions 执行。
+CI 工作流不得用 `|| true` 或注释忽略失败步骤；可选步骤缺失必须明确记 BLOCKED/SKIPPED，不作为通过。
+
 ## 报告要求
 
 环境/代码版本、输入、预期断言、执行命令、退出码、实际输出、失败或阻塞、局限、待补任务。

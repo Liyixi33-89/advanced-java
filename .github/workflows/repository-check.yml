@@ -1,0 +1,22 @@
+name: repository-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["**/README.md", "**/*.md", "tools/**", ".ai/**", "00-governance/**", "01-roadmap/**", "decisions/**"]
+
+jobs:
+  structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install documentation dependencies
+        run: python -m pip install -r tools/requirements.txt
+      - name: Repository, metadata and duplicate checks
+        run: python tools/check_repository.py
+      - name: Knowledge metrics snapshot
+        run: python tools/knowledge_metrics.py

@@ -4,9 +4,9 @@ stage: 试点
 status: experimentally-verified
 target-level: L4
 evidence: source-verified + experiment
-env: Temurin OpenJDK 21.0.12.1 / Windows 11 / 无第三方 Java 依赖
+env: Temurin OpenJDK 21.0.12.1 / Windows 11 / 运行无第三方 Java 依赖；测试 JUnit Jupiter 5.12.2
 prerequisites: [../../01-roadmap/phase-plan.md]
-updated: 2026-12-08
+updated: 2026-12-18
 ---
 
 # ThreadPoolExecutor：从参数到源码行为
@@ -108,7 +108,7 @@ updated: 2026-12-08
 
 ## 验收
 
-- **机器**：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-thread-pool.ps1`；E1～E5 退出码 0，NEG 非零。原始输出见 [验证报告](../../10-projects/project-04-performance-lab/thread-pool/verification.md)。
+- **机器**：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-thread-pool.ps1`；E1～E5 退出码 0，NEG 非零。另 `mvn -o -B -f 10-projects/project-04-performance-lab/thread-pool/pom.xml verify` 执行 JUnit 7 项行为测试通过。原始输出见 [验证报告](../../10-projects/project-04-performance-lab/thread-pool/verification.md)。
 - **个人**：先答前置题并预测 E1～E5，再独立完成实验与 [练习](exercises.md)，最后按 [验收标准](../../01-roadmap/assessment-standard.md)答辩。机器通过不代表个人等级。
 
 ## 演进与复盘

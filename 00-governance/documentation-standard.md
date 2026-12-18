@@ -23,6 +23,12 @@
 
 ## 引用与边界
 
-来源附 URL/版本，离线未查阅注明“资料索引，未联网核查”。不得伪造访问日期。
+来源附 URL/版本，离线未查阅注明“资料索引，未联网核查”。不得伪造访问日期、源码调用链或官方文档内容；未核对版本/行号不得写成已验证事实。
 内部链接用真实相对路径。代码块语言标明，整文件可执行示例要有完整依赖；省略的片段必须标成伪代码。
 生产压测报告包含硬件、负载分布、成功吞吐/拒绝率、端到端 P99、持续时间和原始数据，不能用 sleep 实验冒充容量结果。
+
+## 元数据与重复校验（自动执行）
+
+知识正文必须使用 YAML front matter：`topic-id`（与文件名 stem 一致）、`stage`、`status`、`target-level`、`evidence`、`env`、`prerequisites`（仓库内有效相对路径）、`updated`（YYYY-MM-DD）。
+状态仅允许 `planned/draft/reviewed/experimentally-verified`；`experimentally-verified` 必须含 `experiment` 证据并链接真实验证报告（含 PASS/退出码/测试数）。
+同一正文的规范化内容哈希相同会被 `tools/check_repository.py` 判为重复正文；禁止用复制正文凑覆盖率。任务/练习和 README 不套知识元数据。

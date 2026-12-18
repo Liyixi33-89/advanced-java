@@ -1,0 +1,26 @@
+name: java-build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["10-projects/**/*.java", "10-projects/**/pom.xml", "tools/**"]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 10-projects/project-04-performance-lab/thread-pool
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Maven package with JUnit tests
+        run: mvn -B verify
+      - name: Run standalone behavior experiments
+        run: |
+          java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp target/classes lab.threadpool.ThreadPoolLab all

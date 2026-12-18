@@ -41,8 +41,8 @@ mvn -o -B -f 10-projects/project-04-performance-lab/thread-pool/pom.xml verify
 java '-Dstdout.encoding=UTF-8' '-Dstderr.encoding=UTF-8' -cp 10-projects/project-04-performance-lab/thread-pool/target/classes lab.threadpool.ThreadPoolLab all
 ```
 
-Maven 仅编译打包，**不是** Surefire/JUnit 测试通过：本 Demo 不引入测试库，行为断言由 Java main 和上述 PowerShell 验证器执行；必须同时跑两条验证入口。
-若离线插件不可用报告 BLOCKED，不自动下载新依赖。本轮未采用额外测试执行插件，原因见验证报告。
+Maven `verify` 现在会真正执行 JUnit Jupiter 5.12.2 的 7 个行为测试（Surefire `Tests run: 7, Failures: 0`）；Java main 与 PowerShell 验证器仍保留，三者都要通过（详见 [验证报告](verification.md)）。
+测试依赖仅 test scope，运行代码无第三方 Java 依赖。若离线插件/依赖不可用报告 BLOCKED，不自动下载新依赖。JUnit 仅覆盖当前 E01 机制，不代表 E02～E12 已实现；详见 [实验路线](../experiment-roadmap.md)。
 
 ## 实验矩阵
 

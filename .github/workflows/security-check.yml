@@ -1,0 +1,35 @@
+name: security-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  repository-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install documentation dependencies
+        run: python -m pip install -r tools/requirements.txt
+      - name: Credential and artifact hygiene
+        run: python tools/check_security.py
+      - name: Changed-file scope check
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git diff --name-only origin/${{ github.base_ref }}...HEAD > changed-files.txt
+            if grep -E '(^|/)(\.env|secrets/|target/|\.build/)' changed-files.txt; then
+              echo "blocked sensitive or generated files in change"
+              exit 1
+            fi
+          fi
+      - name: OSV dependency scan
+        uses: google/osv-scanner-action/osv-scanner-action@v2.0.2
+        with:
+          scan-args: |-
+            --lockfile=./10-projects/project-04-performance-lab/thread-pool/pom.xml

@@ -20,3 +20,10 @@ Spring Boot / Cloud / Alibaba、MySQL、Redis、RocketMQ、etcd 的具体版本�
 JDK 源码内部实现会变化，例如 AQS 的旧版方法不可直接当 JDK 21 调用链，必须定位当前版本源码。
 
 版本来源索引：[官方文档](../13-resources/official-docs.md) 与 [源码](../13-resources/source-code.md)。此轮未联网核查所有组件，选择留到实际项目开始。
+
+## 依赖与兼容性强化（2026-12-18）
+
+- Java 实验室新增 test scope `junit-jupiter:5.12.2`，已核对本机 m2 缓存和 Surefire 3.5.3；ADR 见 [ADR-003](../decisions/ADR-003-junit-test-framework.md)。
+- 新增第三方依赖前必须：固定版本、查官方兼容矩阵、登记 ADR、确认离线/CI 可用；运行时代码仍无第三方 Java 库。
+- CI 的 `security-check` 使用 OSV 扫描 POM；本地 `tools/check_security.py` 只做凭据/产物自检，不冒充 CVE 扫描。
+- 任何组件升级必须更新 ADR、版本矩阵与验证报告，不直接改“最新版本”。

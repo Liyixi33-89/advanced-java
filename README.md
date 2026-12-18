@@ -30,6 +30,8 @@
 | 案例 | [11-architecture-cases](11-architecture-cases/README.md) | 真实证据与案例分析 |
 | 表达 | [12-interview](12-interview/README.md) | 原理、排障、决策答辩 |
 | 资料 | [13-resources](13-resources/README.md) | 官方文档、源码、论文 |
+| 跨领域 | [14-cross-domain](14-cross-domain/README.md) | API 契约、数据一致性、可观测性、生产事故管理 |
+| 决策 | [decisions](decisions/README.md) | ADR 唯一入口与状态 |
 | AI | [.ai](.ai/README.md) | 固定任务与模板，不存知识正文 |
 
 ## 当前范围
@@ -44,8 +46,9 @@ python tools/check_repository.py
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-thread-pool.ps1
 ```
 
-第一条检查索引、相对链接与代码围栏，不验证全部技术正确性或 Mermaid 渲染。
-第二条用本机 JDK 21 编译和运行实验室，无第三方 Java 库。详见实验 README 与实际验证报告。
+第一条检查索引、相对链接、代码围栏、YAML 元数据、证据匹配与重复正文，不验证全部技术正确性或 Mermaid 渲染。
+第二条用本机 JDK 21 编译并运行实验室；Maven 离线 `verify` 现在还会执行 JUnit 7 项行为测试，详见实验 README 与实际验证报告。
+`python tools/check_security.py` 与 `python tools/knowledge_metrics.py` 分别做发布卫生和三指标统计；GitHub Actions 见 `.github/workflows/`。
 
 ## 贡献
 
