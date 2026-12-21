@@ -25,9 +25,9 @@
 
 | 主题 | 状态 |
 |---|---|
-| distributed-transaction / consistency-model | planned |
-| distributed-lock / distributed-coordination | planned |
-| distributed-id / idempotency | planned |
+| [Outbox 与事务消息](distributed-transaction/outbox-transaction-messages.md) / [CAP、PACELC](consistency-model/cap-pacelc-consistency.md) | draft |
+| [分布式锁与 Fencing](distributed-lock/distributed-lock-fencing.md) / distributed-coordination | draft/planned |
+| distributed-id / [幂等键与去重](idempotency/idempotency-key-dedupe.md) | draft/planned |
 | message-reliability / service-governance / fault-tolerance | planned |
 
 ## 本模块 Gate

@@ -25,8 +25,8 @@
 
 | 子域 | 主题 | 状态 |
 |---|---|---|
-| mysql | innodb-internals / index-optimization / transaction-and-lock / sharding / replication / performance-governance | planned |
-| redis | cluster-architecture / cache-consistency / hotkey-governance / memory-governance | planned |
+| mysql | [InnoDB](mysql/innodb-internals/innodb-storage-structure.md)、[索引与深分页](mysql/index-optimization/index-explain-deep-pagination.md)（E08）、[MVCC 与锁](mysql/transaction-and-lock/mvcc-next-key-lock.md) | draft/experimental |
+| redis | [缓存穿透与一致性](redis/cache-consistency/cache-penetration-consistency.md)（E09）；cluster-architecture / hotkey-governance / memory-governance | draft/planned |
 | 通用 | data-migration / data-consistency | planned |
 
 ## 本模块 Gate

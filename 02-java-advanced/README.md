@@ -29,11 +29,11 @@
 |---|---|---|
 | ThreadPoolExecutor | experimentally-verified（仅资产；个人待验收） | [知识文档](thread-pool/thread-pool-executor.md) / [任务](thread-pool/task.md) / [练习](thread-pool/exercises.md) |
 | jvm | planned | 见下方目录入口；正文待学习 |
-| java-memory-model | planned | 见下方目录入口；正文待学习 |
-| concurrency | planned | 见下方目录入口；正文待学习 |
-| juc | planned | 见下方目录入口；正文待学习 |
-| thread-pool | 试点中 | 见上 |
-| virtual-threads | planned | 见下方目录入口；正文待学习 |
+| java-memory-model | draft | [JMM 可见性](java-memory-model/jmm-visibility.md)（E02 实验） |
+| concurrency | draft | [ConcurrentHashMap](concurrency/concurrenthashmap-internals.md)、[ThreadLocal](concurrency/threadlocal-memory-leak.md) |
+| juc | draft | [AQS](juc/aqs-shared-lock.md)、[CompletableFuture](juc/completablefuture-async.md) |
+| thread-pool | 试点中 | [ThreadPoolExecutor](thread-pool/thread-pool-executor.md)、[拒绝策略](thread-pool/threadpool-rejection-policy.md) |
+| virtual-threads | experimentally-verified | [虚拟线程 vs 平台线程](virtual-threads/virtual-threads-vs-platform.md)（E07） |
 | performance-analysis | planned | 见下方目录入口；正文待学习 |
 | source-code-analysis | planned | 见下方目录入口；正文待学习 |
 

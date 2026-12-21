@@ -1,6 +1,17 @@
-﻿# 项目一：高并发电商交易系统
+# 项目一：高并发电商交易系统
 
-> 状态：**planned**。尚未实现，不得把历史草案当作本项目产出。
+> 状态：**T-P0 草案已建**（PRD/ARCH/DB/API/ADR/TASK）；代码与 T-P1 未实现。不得把草案当已上线系统。
+
+## T-P0 产物索引
+
+| 产物 | 文件 | 状态 |
+|---|---|---|
+| PRD | [PRD.md](PRD.md) | draft |
+| 架构 | [ARCH.md](ARCH.md) | draft |
+| 数据库 | [DB.md](DB.md) | draft（DDL 未执行） |
+| API | [API.md](API.md) | draft |
+| ADR | [ADR-004](../../decisions/ADR-004-transaction-consistency.md)、[ADR-005](../../decisions/ADR-005-project-modular-monolith.md)、[ADR-006](../../decisions/ADR-006-project-tech-stack.md) | proposed |
+| TASK | [TASK.md](TASK.md) | T-P0 部分完成 |
 
 ## 考察重点
 
@@ -16,11 +27,11 @@
 
 | 阶段 | 内容 | 产物 |
 |---|---|---|
-| T-P0 | 领域建模与边界、ADR | architecture、adr |
-| T-P1 | 交易链路与库存一致性 | implementation、test-cases |
-| T-P2 | 消息与分布式事务边界 | implementation、failure-analysis |
-| T-P3 | 性能与高可用 | benchmark-report、故障演练 |
-| T-P4 | 答辩与复盘 | interview-questions、retrospective |
+| T-P0 | 领域建模与边界、ADR | **已建草案（draft/proposed）** |
+| T-P1 | 交易链路与库存一致性 | implementation、test-cases（未开始） |
+| T-P2 | 消息与分布式事务边界 | implementation、failure-analysis（未开始） |
+| T-P3 | 性能与高可用 | benchmark-report、故障演练（未开始） |
+| T-P4 | 答辩与复盘 | interview-questions、retrospective（未开始） |
 
 ## 验收
 
