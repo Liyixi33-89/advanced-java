@@ -10,6 +10,9 @@
 | [ADR-001](ADR-001-java-version.md) | Java 版本选择 | accepted（仅试点范围） | JDK 21 用于当前实验室；不绑定所有未来项目 |
 | [ADR-002](ADR-002-kafka-research-priority.md) | Kafka 作为消息中间件核心深挖专题 | accepted（学习优先级） | 不代表三大项目已选定 Kafka |
 | [ADR-003](ADR-003-junit-test-framework.md) | 引入 JUnit Jupiter 5.12.2 做行为测试 | accepted | Maven Surefire 运行，补充原生脚本 |
+| [ADR-004](ADR-004-transaction-consistency.md) | 交易项目跨服务一致性方案 | proposed | T-P1 已写 Outbox 表（尚未投递）；T-P2 实现投递/补偿后评审 |
+| [ADR-005](ADR-005-project-modular-monolith.md) | 交易项目先采用模块化单体 | accepted | T-P1 已按 domain/application/interfaces 落地 |
+| [ADR-006](ADR-006-project-tech-stack.md) | 项目实现技术栈基线 | accepted | Spring Boot 3.2.5 / JDK 21 / MySQL 8.0.45 / JUnit 5.10.2，已真实测试 |
 
 ## 规则
 
@@ -21,4 +24,4 @@
 
 ## 当前缺口
 
-生产组件的最终版本（Spring Boot / Cloud / MySQL / Redis / RocketMQ 等）尚未选型，待 L-P2/L-P3 实施前分别登记 ADR。项目目录 `10-projects/*/README.md` 中的方案只是草案/计划，不是决策通过。
+交易项目 T-P1 基线已确认（ADR-006）。Redis/RocketMQ/Kafka、调度/配置项目的版本与选型仍待各自实施前登记 ADR；项目目录 `10-projects/*/README.md` 中 T-P2/T-P3 方案仍是计划，不是决策通过。

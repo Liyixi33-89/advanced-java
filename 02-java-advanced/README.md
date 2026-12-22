@@ -28,7 +28,7 @@
 | 主题 | 状态 | 入口 |
 |---|---|---|
 | ThreadPoolExecutor | experimentally-verified（仅资产；个人待验收） | [知识文档](thread-pool/thread-pool-executor.md) / [任务](thread-pool/task.md) / [练习](thread-pool/exercises.md) |
-| jvm | planned | 见下方目录入口；正文待学习 |
+| jvm | draft | [JFR/G1/ZGC 调优](jvm/jfr-g1-zgc-tuning.md) |
 | java-memory-model | draft | [JMM 可见性](java-memory-model/jmm-visibility.md)（E02 实验） |
 | concurrency | draft | [ConcurrentHashMap](concurrency/concurrenthashmap-internals.md)、[ThreadLocal](concurrency/threadlocal-memory-leak.md) |
 | juc | draft | [AQS](juc/aqs-shared-lock.md)、[CompletableFuture](juc/completablefuture-async.md) |

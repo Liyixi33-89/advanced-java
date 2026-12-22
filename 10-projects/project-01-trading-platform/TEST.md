@@ -30,8 +30,15 @@
 
 ## 当前证据
 
-- 仅机制层证据：E01/E02/E08/E11 等见 [性能实验室](../project-04-performance-lab/README.md)。
-- 本项目自身测试：**尚未实现（NOT_RUN）**。
+- T-P1 最小测试已落地并通过：11 项 JUnit（3 项状态机单元测试 + 8 项真实 MySQL 集成/并发测试），见 [verification.md](verification.md)。
+- 机制层证据：E01/E02/E08/E11 等见 [性能实验室](../project-04-performance-lab/README.md)。
+- 未覆盖：Outbox 投递/补偿、超时释放、对账、压测（T-P2/T-P3 未开始）。
+
+## 运行
+
+```powershell
+mvn -o -B -f 10-projects/project-01-trading-platform/pom.xml test
+```
 
 ## 关联
 

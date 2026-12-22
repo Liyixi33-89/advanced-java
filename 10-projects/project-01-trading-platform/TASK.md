@@ -12,16 +12,17 @@
 - [ ] ADR-006 版本确认（需实现前核对兼容矩阵）
 - [ ] T-P0 评审记录（Gate 通过）
 
-## T-P1（未开始）
+## T-P1（最小链路已落地，2026-12-22 真实 MySQL 测试通过）
 
-- [ ] 工程骨架（模块划分、JDK 21、依赖版本锁定）
-- [ ] Flyway 迁移建表（product/sku/stock/order/payment/outbox）
-- [ ] 商品与库存条件更新（防超卖）实现
-- [ ] 下单链路：校验 → 预占 → 订单+Outbox 本地事务
-- [ ] 订单状态机（CREATED/PAID/CANCELLED）
-- [ ] Mock 支付 + 回调幂等（重复/乱序/金额校验）
-- [ ] 订单查询游标分页 + 索引
-- [ ] 最小测试：并发扣减、重复回调、状态非法、分页
+- [x] 工程骨架（Spring Boot 3.2.5、JDK 21、依赖锁定）
+- [x] 建表脚本 `src/main/resources/db/schema.sql`（product/sku/stock/order/payment/outbox/idempotent）
+- [x] 商品与库存条件更新（防超卖）实现
+- [x] 下单链路：校验 → 预占 → 订单+Outbox 本地事务
+- [x] 订单状态机（CREATED/PAID/CANCELLED）
+- [x] Mock 支付 + 回调幂等（重复/金额校验）
+- [x] 订单查询游标分页 + 索引
+- [x] 最小测试：并发扣减、重复回调、状态非法、分页（11 项 JUnit PASS）
+- [ ] Flyway 迁移（当前用 Spring SQL init，Flyway 版本待确认）
 
 ## T-P2（未开始）
 

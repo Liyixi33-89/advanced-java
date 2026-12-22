@@ -26,7 +26,7 @@
 | 主题 | 状态 |
 |---|---|
 | performance-methodology / profiling | planned |
-| load-testing / capacity-planning | planned |
+| load-testing / [capacity-planning](capacity-planning/capacity-planning-basics.md) | draft（E12 微基准） |
 | gc-tuning / sql-optimization / cache-optimization | planned |
 | bottleneck-analysis | planned |
 

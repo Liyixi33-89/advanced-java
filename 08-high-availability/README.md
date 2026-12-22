@@ -26,7 +26,7 @@
 | 主题 | 状态 |
 |---|---|
 | high-availability-design / fault-isolation | planned |
-| rate-limiting / circuit-breaking / graceful-degradation | planned |
+| [rate-limiting / circuit-breaking / graceful-degradation](rate-limiting/circuit-breaker-degrade.md) | draft |
 | observability / slo-sla-error-budget | planned |
 | disaster-recovery / chaos-engineering | planned |
 
