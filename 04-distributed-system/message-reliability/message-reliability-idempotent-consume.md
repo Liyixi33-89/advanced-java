@@ -96,4 +96,4 @@ E10 展示分区并行对消费耗时的影响（单消费者 ~11s → 3 消费�
 
 ## 演进与复盘
 
-遗留：真实 MQ（Kafka/RocketMQ）端到端可靠性未接（交易 T-P2 用 `MessageSink` 日志实现）；未做真实 broker 故障/副本同步实验。
+遗留：真实 MQ 端到端已接 Kafka（交易 T-P3，ADR-008）；E13 已验证 broker 宕机/副本同步（3 节点 KRaft，rf=3、`min.insync.replicas=2`：宕机期间 `acks=all` 仍写、消息不丢、重启后 ISR 恢复）。未做：RocketMQ 对比、真实网络分区、`acks=1/0` 丢数据对比、事务消息回查。

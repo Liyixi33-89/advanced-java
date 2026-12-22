@@ -1,7 +1,7 @@
-# 性能实验室实验路线（E01～E12）
+# 性能实验室实验路线（E01～E13）
 
 > 每个实验必须按 **预测 → 实现 → 测试 → 观测 → 结果 → 复盘** 闭环，不能把简单 Demo 的执行时间当作生产压测数据。
-> 2026-12-18 状态：E01～E12 均已在本地真实运行并通过行为断言（资产 PASS，个人能力待评审）。依赖集群的实验（E08 MySQL、E09 Redis、E10 Kafka）使用本机真实服务/临时实例，边界见各自 verification.md。
+> 2026-12-18 状态：E01～E12 均已在本地真实运行并通过行为断言；2026-12-22 新增 E13（Kafka 多副本与 broker 宕机演练）PASS。资产 PASS，个人能力待评审。依赖集群的实验（E08 MySQL、E09 Redis、E10/E13 Kafka）使用本机真实服务/临时实例，边界见各自 verification.md。
 
 | 编号 | 实验 | 目标 | 状态 | 入口 |
 |---|---|---|---|---|
@@ -17,8 +17,10 @@
 | E10 | Kafka 消息积压 | 分区、消费并行与延迟 | PASS | [e10-kafka-backlog](e10-kafka-backlog/README.md) / [报告](e10-kafka-backlog/verification.md) |
 | E11 | 分布式故障 | 超时、幂等重试、Fencing Token | PASS | [e11-distributed-faults](e11-distributed-faults/README.md) / [报告](e11-distributed-faults/verification.md) |
 | E12 | 压力测试 | 成功吞吐、P50/P95/P99、错误率 | PASS（单机微基准） | [e12-load-testing](e12-load-testing/README.md) / [报告](e12-load-testing/verification.md) |
+| E13 | Kafka 多副本与 broker 宕机 | rf=3、ISR 收缩/leader 切换、acks=all 仍写、消息不丢、重启恢复 | PASS（3 节点 KRaft 单机 3 进程） | [e13-kafka-replicas](e13-kafka-replicas/README.md) / [报告](e13-kafka-replicas/verification.md) |
 
 统一验证入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e02-e12.ps1`（E10 需要 Kafka 9092，E08 需要 MySQL 13306，E09 需要 Redis 6379；依赖缺失标记 BLOCKED）。
+E13 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e13-kafka-replicas.ps1`（脚本自启 3 节点 KRaft，不依赖 9092）。
 
 ## 统一实验契约
 
@@ -33,7 +35,7 @@
 
 - 不把单机实验的耗时当作生产 QPS/P99。
 - 不在没有真实集群的情况下写容量结论。
-- E08/E09/E10 使用本机服务或临时单节点实例，不等于生产集群压测。
+- E08/E09/E10 使用本机服务或临时单节点实例，不等于生产集群压测；E13 为单机 3 进程 KRaft，不是真实网络分区/多机房。
 
 ## 实验产物模板
 

@@ -92,12 +92,14 @@ flowchart LR
 
 - [交易项目](../../10-projects/project-01-trading-platform/README.md)：订单/支付事件若选 Kafka，需要 Outbox + 消费幂等 + 对账。
 - [调度项目](../../10-projects/project-02-distributed-scheduler/README.md)：任务分发/状态事件可评估 Kafka。
-- [性能实验室 E10](../../10-projects/project-04-performance-lab/experiment-roadmap.md)：积压与消费能力实验计划，尚未运行。
+- [性能实验室 E10](../../10-projects/project-04-performance-lab/e10-kafka-backlog/README.md)：积压与分区并行（已运行 PASS，Kafka 4.1.2 单节点 KRaft）。
+- [性能实验室 E13](../../10-projects/project-04-performance-lab/e13-kafka-replicas/README.md)：多副本与 broker 宕机演练（已运行 PASS，3 节点 KRaft：rf=3、ISR 收缩/leader 切换、`acks=all` 仍可写、消息不丢、重启后 ISR 恢复 3）。
+- 交易项目 T-P3：[ADR-008](../../decisions/ADR-008-message-broker-selection.md) 已落地 KafkaMessageSink / KafkaEventConsumer。
 
 ## 验收
 
 - 资产：`python tools/check_repository.py` 检查本文元数据、链接；`tools/knowledge_metrics.py` 统计为 draft。
-- 实验：E10 未运行，状态 NOT_RUN；不能标 experimentally-verified。
+- 实验：E10（分区/消费并行）与 E13（多副本/宕机）均已真实运行 PASS；本文仍为 draft（未逐条核对 Kafka 源码），不标 experimentally-verified。
 - 个人：能画出分区/副本/消费者组关系并解释 rebalance/重复/积压的取舍；完成一个真实集群实验后再升 L4。
 
 ## 演进与复盘
