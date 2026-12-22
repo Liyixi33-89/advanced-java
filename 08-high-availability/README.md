@@ -26,9 +26,9 @@
 | 主题 | 状态 |
 |---|---|
 | high-availability-design / fault-isolation | planned |
-| [rate-limiting / circuit-breaking / graceful-degradation](rate-limiting/circuit-breaker-degrade.md) | draft |
+| [rate-limiting](rate-limiting/circuit-breaker-degrade.md) / [circuit-breaking](circuit-breaking/circuit-breaking-state-machine.md) / graceful-degradation | draft |
 | [observability](observability/observability-metrics-logs-traces.md) / [slo-sla-error-budget](slo-sla-error-budget/slo-sla-error-budget-basics.md) | draft |
-| disaster-recovery / chaos-engineering | planned |
+| [disaster-recovery](disaster-recovery/disaster-recovery-rpo-rto.md) / [chaos-engineering](chaos-engineering/chaos-engineering-practice.md) | draft |
 
 ## 本模块 Gate
 
