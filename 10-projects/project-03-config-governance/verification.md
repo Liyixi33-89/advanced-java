@@ -32,11 +32,19 @@ mvn -o -B -f 10-projects/project-03-config-governance/pom.xml test
 ```text
 Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0 -- dev.growth.config.ConfigHttpTest
 Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- dev.growth.config.ConfigServiceTest
-Tests run: 15, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0 -- dev.growth.config.GrayAndRedisTest
+Tests run: 19, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
-覆盖点：环境隔离（prod 不可见 dev 配置）、草稿不生效、发布生成版本、diff（added/changed/from→to）、回滚新建版本且历史可追溯、无草稿发布拒绝（2002）、审计记录、长轮询立即返回/唤醒/超时、客户端快照原子写与启动兜底、远端失败不覆盖快照、HTTP 层保存/发布/拉取/版本/diff/未知应用 404。
+覆盖点：环境隔离（prod 不可见 dev 配置）、草稿不生效、发布生成版本、diff（added/changed/from→to）、回滚新建版本且历史可追溯、无草稿发布拒绝（2002）、审计记录、长轮询立即返回/唤醒/超时、客户端快照原子写与启动兜底、远端失败不覆盖快照、HTTP 层保存/发布/拉取/版本/diff/未知应用 404、灰度 RATIO 稳定哈希（1000 个 clientId 命中 150~250 区间）、灰度 IP/TAG/ALL 命中与关闭回落到最新生效版本、Redis Pub/Sub 真实收发（本机 Redis 3.0.504，Redis 不可达时 publish 返回 false 降级）。
+
+## 本轮新增（2026-12-22 第二轮）
+
+- **DeferredResult 非阻塞长轮询**：`ConfigController.listener` 改为返回 `DeferredResult`，`LongPollingService.listenAsync` 用事件监听 + 调度器超时完成 Future，Servlet 线程立即释放；MockMvc 测试改用 asyncDispatch。
+- **Redis Pub/Sub 跨实例广播**：`RedisPubSub`（JDK Socket 实现最小 RESP，不引入客户端依赖）：`publish` 短连接 PUBLISH、`subscribe` 守护线程阻塞读取订阅消息；`ConfigEventBus` 改为本地通知 + Redis 广播，Redis 不可达自动降级仅本地。
+- **灰度发布** `GrayReleaseService`：`release_record` 落库；目标类型 ALL/RATIO（稳定哈希）/IP/TAG；`pull` 带 `clientId/ip` 时优先命中灰度版本快照；`closeGray` 标记 AUTO_ROLLBACK 回到最新生效版本；`POST /api/configs/gray`、`/gray/close`、`GET /gray/releases`。
+- **缺陷修复**：`ConfigController` 缺 `LinkedHashMap` 导入；`RetryService` 领取重试 SQL 参数个数不匹配（同轮调度项目）。
 
 ## 过程中发现并修正
 

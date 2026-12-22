@@ -16,16 +16,35 @@ import java.util.concurrent.TimeUnit;
 @Component
 public class ConfigEventBus {
     private final ConcurrentHashMap<String, List<Listener>> listeners = new ConcurrentHashMap<>();
+    private final RedisPubSub redisPubSub;
 
     public interface Listener {
         void onConfigChanged(long appId);
+    }
+
+    public ConfigEventBus(RedisPubSub redisPubSub) {
+        this.redisPubSub = redisPubSub;
+        this.redisPubSub.addListener((channel, message) -> {
+            try {
+                notifyLocal(Long.parseLong(message.trim()));
+            } catch (NumberFormatException ignored) {
+                // 非法消息忽略
+            }
+        });
     }
 
     public void subscribe(long appId, Listener listener) {
         listeners.computeIfAbsent(String.valueOf(appId), k -> new CopyOnWriteArrayList<>()).add(listener);
     }
 
+    /** 本地通知 + （启用时）Redis Pub/Sub 跨实例广播。 */
     public void publish(long appId) {
+        notifyLocal(appId);
+        redisPubSub.publish("config:changed", String.valueOf(appId));
+    }
+
+    /** 仅本地通知（Redis 订阅线程收到广播后调用，避免回环再广播）。 */
+    public void notifyLocal(long appId) {
         List<Listener> list = listeners.get(String.valueOf(appId));
         if (list == null) {
             return;

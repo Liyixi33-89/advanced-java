@@ -62,9 +62,15 @@ class ConfigHttpTest {
     void listenerReturnsChangedWhenNoneMd5() throws Exception {
         configService.saveDraft("default", "prod", "listen-app", "public", "k1", "v1", "STRING", "op");
         configService.publish("default", "prod", "listen-app", "public", "op");
-        mockMvc.perform(post("/api/configs/listener").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"appName\":\"listen-app\",\"tenant\":\"default\",\"env\":\"prod\"," +
-                                "\"namespace\":\"public\",\"md5\":{},\"waitMs\":500}"))
+        // DeferredResult 非阻塞长轮询：MockMvc 需要 asyncDispatch 获取最终响应
+        org.springframework.test.web.servlet.MvcResult async = mockMvc.perform(
+                        post("/api/configs/listener").contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"appName\":\"listen-app\",\"tenant\":\"default\",\"env\":\"prod\"," +
+                                        "\"namespace\":\"public\",\"md5\":{},\"waitMs\":500}"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.request().asyncStarted())
+                .andReturn();
+        async.getAsyncResult(5000);
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch(async))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.changedKeys[0]").value("k1"));
     }

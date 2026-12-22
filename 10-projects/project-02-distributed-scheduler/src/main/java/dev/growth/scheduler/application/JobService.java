@@ -155,4 +155,22 @@ public class JobService {
     public List<Map<String, Object>> onlineWorkers() {
         return repository.onlineWorkers();
     }
+
+    /** Worker 拉取并领取下一条 WAITING 执行记录；无任务返回 null。 */
+    @Transactional
+    public Map<String, Object> pullTask(String workerId, String jobKey) {
+        if (workerId == null || workerId.isBlank()) {
+            throw new BizException("1001", "workerId required");
+        }
+        return repository.claimNextWaiting(workerId, jobKey);
+    }
+
+    public long jobId(String jobKey) {
+        Map<String, Object> job = repository.findJob(jobKey);
+        return job == null ? -1 : ((Number) job.get("id")).longValue();
+    }
+
+    public Map<String, Object> findJobRaw(String jobKey) {
+        return repository.findJob(jobKey);
+    }
 }

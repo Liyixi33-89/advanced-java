@@ -20,3 +20,7 @@ server:
 config:
   long-poll:
     default-wait-ms: ${LONG_POLL_WAIT_MS:30000}
+  redis:
+    enabled: ${CONFIG_REDIS_ENABLED:false}
+    host: ${CONFIG_REDIS_HOST:127.0.0.1}
+    port: ${CONFIG_REDIS_PORT:6379}

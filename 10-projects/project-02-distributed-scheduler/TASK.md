@@ -24,12 +24,16 @@
 - [ ] 双 Leader 网络分区实验（需多节点 etcd 集群，未做）
 - [ ] Cron 触发调度循环（当前手动 trigger）
 
-## S-P2（未开始）
+## S-P2（部分完成，见 [verification.md](verification.md)）
 
-- [ ] 执行超时中断（协作式）与调度侧兜底扫描
-- [ ] 重试队列 + 指数退避 + 死信
-- [ ] 分片重平衡（一致性哈希/最小迁移）
-- [ ] 故障注入：Worker 宕机、超时、重复回调
+- [x] 执行超时回收（`JobService.reclaimTimeouts` + `POST /api/internal/reclaim`）
+- [x] 重试队列 + 指数退避 + 死信（`RetryService`）
+- [x] 分片分配（轮询 + `assign_version` 条件更新拒绝旧版本）
+- [x] Worker 宕机重派（`reassignOffline`）
+- [x] Worker 拉取任务（`claimNextWaiting` + `/api/internal/pull`）
+- [x] 最小测试：重试入队/到期领取/达上限死信、离线重派、分片分配与旧版本拒绝、拉取
+- [ ] 协作式超时中断（任务执行器主动停止）未实现
+- [ ] 分片重平衡（一致性哈希/最小迁移）未实现（当前为轮询分配）
 
 ## S-P3（未开始）
 

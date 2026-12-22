@@ -16,11 +16,12 @@
 - [x] 配置 CRUD + 环境/命名空间隔离
 - [x] 版本发布 + 快照（不可变）+ Diff + 回滚（新建版本）
 - [x] 长轮询接口（`CompletableFuture` 挂起 + double-check；未用 AsyncContext，见局限）
-- [ ] Redis Pub/Sub 跨实例广播唤醒（当前为内存 `ConfigEventBus`）
+- [x] Redis Pub/Sub 跨实例广播唤醒（`RedisPubSub` 最小 RESP，Redis 不可达自动降级）
 - [x] 客户端 SDK：本地快照原子写、启动兜底、md5 比较
 - [x] 最小测试：隔离、版本不可变、Diff、回滚、长轮询生效/唤醒/超时、配置中心宕机可启动
-- [ ] Servlet `AsyncContext` 非阻塞改造
-- [ ] 灰度/分批发布与自动回滚（release_record 表已建未实现）
+- [x] 非阻塞长轮询（`DeferredResult` + 调度器超时）
+- [x] 灰度发布（ALL/RATIO/IP/TAG + 关闭回滚；`release_record` 落库）
+- [ ] 分批发布（多 batch 顺序推进）未实现
 
 ## C-P2（未开始）
 

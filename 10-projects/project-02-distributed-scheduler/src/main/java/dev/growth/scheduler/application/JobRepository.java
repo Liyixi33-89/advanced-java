@@ -93,4 +93,25 @@ public class JobRepository {
     public List<Map<String, Object>> onlineWorkers() {
         return jdbc.queryForList("SELECT worker_id, address, capacity FROM worker WHERE status = 1");
     }
+
+    /** Worker 拉取：领取最早的一条 WAITING 执行记录（按 jobKey 可选过滤）。 */
+    public Map<String, Object> claimNextWaiting(String workerId, String jobKey) {
+        List<Map<String, Object>> rows;
+        if (jobKey == null || jobKey.isBlank()) {
+            rows = jdbc.queryForList("SELECT exec_id FROM job_execution WHERE status = 0 ORDER BY id LIMIT 1");
+        } else {
+            rows = jdbc.queryForList("SELECT exec_id FROM job_execution WHERE status = 0 AND job_key = ? ORDER BY id LIMIT 1",
+                    jobKey);
+        }
+        if (rows.isEmpty()) {
+            return null;
+        }
+        String execId = String.valueOf(rows.get(0).get("exec_id"));
+        int updated = jdbc.update("UPDATE job_execution SET status = 1, worker_id = ?, start_time = NOW(3) " +
+                "WHERE exec_id = ? AND status = 0", workerId, execId);
+        if (updated != 1) {
+            return null;
+        }
+        return findExecution(execId);
+    }
 }

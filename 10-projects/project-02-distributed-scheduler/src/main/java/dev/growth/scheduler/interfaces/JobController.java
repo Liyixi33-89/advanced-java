@@ -17,10 +17,19 @@ public class JobController {
     private static final DateTimeFormatter PLAN = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
     private final JobService jobService;
     private final EtcdLeaderElector elector;
+    private final dev.growth.scheduler.application.ShardService shardService;
+    private final dev.growth.scheduler.application.RetryService retryService;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
-    public JobController(JobService jobService, EtcdLeaderElector elector) {
+    public JobController(JobService jobService, EtcdLeaderElector elector,
+                         dev.growth.scheduler.application.ShardService shardService,
+                         dev.growth.scheduler.application.RetryService retryService,
+                         org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.jobService = jobService;
         this.elector = elector;
+        this.shardService = shardService;
+        this.retryService = retryService;
+        this.jdbc = jdbc;
     }
 
     public record CreateJobRequest(String jobKey, String name, String handlerType, String handlerParam,
@@ -113,5 +122,75 @@ public class JobController {
         out.put("leader", elector.currentLeader());
         out.put("fenceToken", elector.currentFenceToken());
         return ApiResult.ok(out);
+    }
+
+    public record PullRequest(String workerId, String jobKey) { }
+
+    @PostMapping("/internal/pull")
+    public ApiResult<Map<String, Object>> pull(@RequestBody PullRequest request) {
+        Map<String, Object> task = jobService.pullTask(request.workerId(), request.jobKey());
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("hasTask", task != null);
+        out.put("execution", task);
+        return ApiResult.ok(out);
+    }
+
+    @PostMapping("/jobs/{jobKey}/shards/assign")
+    public ApiResult<Map<String, Object>> assignShards(@PathVariable String jobKey) {
+        return ApiResult.ok(shardService.assign(jobKey));
+    }
+
+    @GetMapping("/jobs/{jobKey}/shards")
+    public ApiResult<List<Map<String, Object>>> listShards(@PathVariable String jobKey) {
+        return ApiResult.ok(shardService.list(jobKey));
+    }
+
+    public record ReclaimRequest(String jobKey, Integer timeoutSec, Integer maxRetries) { }
+
+    @PostMapping("/internal/reclaim")
+    public ApiResult<Map<String, Object>> reclaim(@RequestBody ReclaimRequest request) {
+        Map<String, Object> job = jobService.findJobRaw(request.jobKey());
+        int timeoutSec = request.timeoutSec() != null ? request.timeoutSec()
+                : (job != null && job.get("timeout_sec") != null ? ((Number) job.get("timeout_sec")).intValue() : 300);
+        int retryMax = request.maxRetries() != null ? request.maxRetries()
+                : (job != null && job.get("retry_max") != null ? ((Number) job.get("retry_max")).intValue() : 3);
+        int reclaimed = jobService.reclaimTimeouts(request.jobKey(), timeoutSec, java.time.LocalDateTime.now());
+        int retried = 0;
+        int dead = 0;
+        for (Map<String, Object> exec : jobService.executions(request.jobKey())) {
+            if (((Number) exec.get("status")).intValue() == JobService.STATUS_TIMEOUT) {
+                String execId = String.valueOf(exec.get("exec_id"));
+                int retryCount = ((Number) exec.get("retry_count")).intValue();
+                boolean enqueued = retryService.enqueueRetry(execId, retryCount, retryMax, "timeout");
+                if (enqueued) {
+                    retried++;
+                } else {
+                    jdbc.update("UPDATE job_execution SET status = ? WHERE exec_id = ? AND status = 4",
+                            JobService.STATUS_FAILED, execId);
+                    dead++;
+                }
+            }
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("reclaimed", reclaimed);
+        out.put("retried", retried);
+        out.put("deadLetters", dead);
+        return ApiResult.ok(out);
+    }
+
+    @PostMapping("/internal/retries/claim")
+    public ApiResult<Map<String, Object>> claimRetries() {
+        int processed = retryService.claimDueRetries(java.time.LocalDateTime.now());
+        return ApiResult.ok(Map.of("processed", processed));
+    }
+
+    @GetMapping("/jobs/{jobKey}/dead-letters")
+    public ApiResult<List<Map<String, Object>>> deadLetters(@PathVariable String jobKey) {
+        return ApiResult.ok(retryService.deadLetters(jobKey));
+    }
+
+    @PostMapping("/internal/workers/offline")
+    public ApiResult<Map<String, Object>> offline(@RequestParam(defaultValue = "30") int heartbeatTimeoutSec) {
+        return ApiResult.ok(retryService.reassignOffline(java.time.LocalDateTime.now().minusSeconds(heartbeatTimeoutSec)));
     }
 }

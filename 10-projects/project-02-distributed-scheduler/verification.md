@@ -33,11 +33,21 @@ mvn -o -B -f 10-projects/project-02-distributed-scheduler/pom.xml test
 ```text
 Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 -- dev.growth.scheduler.EtcdLeaderElectorTest
 Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 -- dev.growth.scheduler.JobServiceTest
-Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 -- dev.growth.scheduler.RetryAndShardTest
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
 覆盖点：node-A 竞选成功、node-B 在租约期内失败、keepAlive 成功、resign 后释放、旧 fenceToken 被拒、任务重复触发不重复生成、暂停不可触发、claim/report 幂等、超时标记、Worker 离线检测。
+
+## 本轮新增（2026-12-22 第二轮 S-P2）
+
+- **分片分配** `ShardService`：在线 Worker 轮询分配分片（`shard_index % workers`），`assign_version` 单调递增；旧版本写入被条件更新拒绝（fencing）；`POST /api/jobs/{jobKey}/shards/assign`、`GET .../shards`。
+- **重试队列与死信** `RetryService`：失败/超时入 `retry_queue`（唯一键 `exec_id+retry_count` 防重），`retry_at` 指数退避；`claimDueRetries` 到期领取并把执行记录置回 WAITING 且 `retry_count+1`；达到 `retry_max` 不再入队 → 执行记录 FAILED（死信 `status=3`）；`GET /api/jobs/{jobKey}/dead-letters`。
+- **Worker 宕机重派** `reassignOffline`：心跳超时标记离线，释放其 WAITING/RUNNING 执行回 WAITING 并入重试队列；`POST /api/internal/workers/offline`。
+- **Worker 拉取** `pullTask`：`claimNextWaiting` 条件更新领取最早 WAITING 记录；`POST /api/internal/pull`。
+- **超时回收接线**：`POST /api/internal/reclaim` 回收 TIMEOUT 并按 `retry_max` 入重试或转死信。
+- **缺陷修复**：`RetryService.claimDueRetries` 的 UPDATE 参数个数不匹配（3 个占位符只传 2 个参数）→ 删除多余参数。
 
 ## 过程中发现并修复的缺陷
 

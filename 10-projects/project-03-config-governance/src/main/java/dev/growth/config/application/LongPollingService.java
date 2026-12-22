@@ -19,6 +19,12 @@ public class LongPollingService {
     private final ConfigService configService;
     private final ConfigEventBus eventBus;
     private final long defaultWaitMs;
+    private final java.util.concurrent.ScheduledExecutorService timeoutScheduler =
+            java.util.concurrent.Executors.newScheduledThreadPool(2, r -> {
+                Thread t = new Thread(r, "config-longpoll-timer");
+                t.setDaemon(true);
+                return t;
+            });
 
     public LongPollingService(ConfigService configService, ConfigEventBus eventBus,
                               @org.springframework.beans.factory.annotation.Value(
@@ -26,6 +32,38 @@ public class LongPollingService {
         this.configService = configService;
         this.eventBus = eventBus;
         this.defaultWaitMs = defaultWaitMs;
+    }
+
+    /**
+     * 非阻塞版本（供 Controller 的 DeferredResult 使用）：立即返回 CompletableFuture，
+     * 不阻塞 Servlet 线程；变更/超时后由事件回调或调度器完成。
+     */
+    public java.util.concurrent.CompletableFuture<Map<String, Object>> listenAsync(
+            long appId, Map<String, String> clientMd5, long waitMs) {
+        long effectiveWait = waitMs > 0 ? Math.min(waitMs, defaultWaitMs) : defaultWaitMs;
+        List<String> initial = configService.changedKeys(appId, clientMd5);
+        if (!initial.isEmpty()) {
+            return java.util.concurrent.CompletableFuture.completedFuture(response(appId, initial));
+        }
+        java.util.concurrent.CompletableFuture<Map<String, Object>> result = new java.util.concurrent.CompletableFuture<>();
+        java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean(false);
+        ConfigEventBus.Listener listener = changedAppId -> {
+            if (changedAppId == appId && done.compareAndSet(false, true)) {
+                result.complete(response(appId, configService.changedKeys(appId, clientMd5)));
+            }
+        };
+        eventBus.subscribe(appId, listener);
+        List<String> afterSubscribe = configService.changedKeys(appId, clientMd5);
+        if (!afterSubscribe.isEmpty() && done.compareAndSet(false, true)) {
+            result.complete(response(appId, afterSubscribe));
+        }
+        java.util.concurrent.ScheduledExecutorService timer = timeoutScheduler;
+        timer.schedule(() -> {
+            if (done.compareAndSet(false, true)) {
+                result.complete(response(appId, configService.changedKeys(appId, clientMd5)));
+            }
+        }, effectiveWait, java.util.concurrent.TimeUnit.MILLISECONDS);
+        return result;
     }
 
     public Map<String, Object> listen(long appId, Map<String, String> clientMd5, long waitMs) {
