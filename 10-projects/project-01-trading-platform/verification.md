@@ -62,10 +62,35 @@ T-P2 故障测试覆盖：Outbox 投递并标记已发送；持续失败 5 次�
 1. T-P1：游标分页多取一条（`size+1` 用于判断下一页）后未截断，返回 11 条 → `OrderService.page` 截断后重跑通过。
 2. T-P2：`StockReserveRepository.findExpired` 未查询 `order_no` 列，导致 `StockReserveExpiryService` 读 `reserve.get("order_no")` 为 null、过期预占无法取消订单与释放库存 → 补列后测试通过。该缺陷由 T-P2 过期释放测试直接暴露。
 
-## 局限与未完成（T-P3）
+## T-P3 实现覆盖（2026-12-22 新增）
+
+- **限流** `common/RateLimiter.java`：按接口名令牌桶（懒填充、可配置 `trading.rate-limit.*`）；下单接口默认 200 permits/s。
+- **熔断** `common/CircuitBreaker.java`：三态（CLOSED/OPEN/HALF_OPEN）滑动窗口失败率、OPEN 快速失败、半开有限探测。
+- **下单保护** `common/OrderGuard.java`：限流 + 熔断串联，`BizException` 业务拒绝不计入熔断失败，系统异常才记失败。
+- **可观测性** `common/MetricsRegistry.java` + `MetricsFilter.java`：请求总数、失败数、限流数、熔断数、延迟分桶（≤5/10/25/50/100/250/500/1000/5000ms/>5000ms）；`/api/metrics`、`/api/health` 暴露快照与熔断状态。
+- **错误映射**：`4291` → HTTP 429，`5031` → HTTP 503。
+- **压测** `OrderLoadBenchTest`（`-Dbench=true` 才运行，默认跳过）。
+
+## T-P3 测试结果
+
+```text
+Tests run: 3  -- OrderStatusTest
+Tests run: 3  -- TradingGuardHttpTest（429 限流 + 503 熔断 + /api/metrics /api/health）
+Tests run: 11 -- TradingGuardTest（令牌桶/熔断三态/半开探测/指标计数/业务拒绝不误熔断）
+Tests run: 8  -- TradingOutboxFaultTest
+Tests run: 8  -- TradingServiceIntegrationTest
+Tests run: 33, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+
+BENCH orderCreate threads=16 requests=200 success=200 failed=0 errorRate=0.00% elapsedMs=1496 qps=133.7 P50=63ms P95=752ms P99=752ms cpu=16 java=21.0.12.1
+```
+
+## 局限与未完成
 
 - 真实 MQ 未接入：`MessageSink` 当前为日志实现；事务消息对比未做（ADR-004 已接受 Outbox，真实 MQ 接入需另开 ADR）。
-- 未做压测（BENCHMARK 仍为计划）；未做限流/熔断/降级与可观测性指标。
+- 限流/熔断为单实例内存实现，多实例精确限流/集群熔断未实现；降级开关未实现。
+- 可观测性为内存计数器，未接 Micrometer/Prometheus、无持久化与告警。
+- 压测为本机微基准（同机回环、200 请求），不是生产容量结论。
 - 支付回调仅做 Mock 校验，无签名验签；未做真实渠道。
 - 购物车接口未实现（表已建）。
 - 定时任务默认关闭，未在真实调度中验证时间行为；`ReconService` 依赖 `CURDATE()`，跨天场景未测。

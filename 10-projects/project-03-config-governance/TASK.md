@@ -10,15 +10,17 @@
 - [x] API（[API.md](API.md)）
 - [x] 复用 ADR-006 基线待 C-P1 评审；Redis 版本待选型
 
-## C-P1（未开始）
+## C-P1（部分完成：真实 MySQL 已跑通，见 [verification.md](verification.md)）
 
-- [ ] 工程骨架 + 建表（app/config_item/config_version/config_snapshot/audit_log）
-- [ ] 配置 CRUD + 环境/命名空间隔离
-- [ ] 版本发布 + 快照（不可变）+ Diff + 回滚（新建版本）
-- [ ] 长轮询接口（`AsyncContext` 不占线程）+ 挂起请求注册表 + double-check
-- [ ] Redis Pub/Sub 跨实例广播唤醒
-- [ ] 客户端 SDK：本地快照原子写、启动兜底、长轮询循环
-- [ ] 最小测试：隔离、版本不可变、Diff、回滚、长轮询生效、配置中心宕机可启动
+- [x] 工程骨架 + 建表（app/draft_item/config_item/config_version/config_snapshot/audit_log 等）
+- [x] 配置 CRUD + 环境/命名空间隔离
+- [x] 版本发布 + 快照（不可变）+ Diff + 回滚（新建版本）
+- [x] 长轮询接口（`CompletableFuture` 挂起 + double-check；未用 AsyncContext，见局限）
+- [ ] Redis Pub/Sub 跨实例广播唤醒（当前为内存 `ConfigEventBus`）
+- [x] 客户端 SDK：本地快照原子写、启动兜底、md5 比较
+- [x] 最小测试：隔离、版本不可变、Diff、回滚、长轮询生效/唤醒/超时、配置中心宕机可启动
+- [ ] Servlet `AsyncContext` 非阻塞改造
+- [ ] 灰度/分批发布与自动回滚（release_record 表已建未实现）
 
 ## C-P2（未开始）
 

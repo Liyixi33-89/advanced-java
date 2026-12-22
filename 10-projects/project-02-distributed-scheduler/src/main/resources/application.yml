@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: distributed-scheduler
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/scheduler?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:16}
+      connection-timeout: 3000
+  sql:
+    init:
+      mode: ${SQL_INIT_MODE:always}
+      schema-locations: classpath:db/schema.sql
+
+server:
+  port: ${SERVER_PORT:8082}
+
+scheduler:
+  etcd:
+    endpoints: ${ETCD_ENDPOINTS:http://127.0.0.1:2379}
+    leader-key: ${ETCD_LEADER_KEY:/scheduler/leader}
+    lease-ttl-seconds: ${ETCD_LEASE_TTL:5}

@@ -1,32 +1,36 @@
-# 项目一 T-P0 · 性能与容量分析草案
+# 项目一 T-P3 · 性能实测与容量分析
 
-> 状态：**draft**（无本项目压测数据）。不得引用其他实验数字冒充本项目结果。
+> 状态：**T-P3 已跑本机微基准（真实 HTTP + 真实 MySQL）**；不是生产容量结论。原始输出见 [verification.md](verification.md)。
 
-## 目标（练习值，待实测）
+## 实测（2026-12-22）
 
-| 指标 | 目标 |
+| 项 | 值 |
 |---|---|
-| 下单 P99 | < 200ms（单机练习目标） |
-| 并发扣减超卖 | 0 |
-| 订单查询 P99 | < 100ms（索引/游标分页） |
+| 负载 | 16 并发线程、200 次下单请求（`POST /api/orders`），单 SKU 库存 100000 |
+| 环境 | Windows 11 / amd64 / 16 CPU；Temurin 21.0.12.1；MySQL 8.0.45（本机临时实例 13306）；Spring Boot 3.2.5 |
+| 命令 | `mvn -o -B -f .../pom.xml test "-Dtest=OrderLoadBenchTest" "-Dbench=true" "-Dbench.threads=16" "-Dbench.requests=200"` |
+| 原始输出 | `BENCH orderCreate threads=16 requests=200 success=200 failed=0 errorRate=0.00% elapsedMs=1496 qps=133.7 P50=63ms P95=752ms P99=752ms cpu=16 java=21.0.12.1` |
 
-## 压测计划（T-P3）
+**局限**：单机回环、压测客户端与服务端同机、请求量小、无预热、无真实网络与热点分布；P95/P99 明显高于 P50 说明排队尾部。**不得**写成生产 QPS 或 SLA。
 
-- 工具：JMeter/Gatling 或自研 HTTP 基准（E12 模式）。
-- 场景：下单链路、订单查询、并发扣减。
-- 必须记录：硬件规格、实例数、负载模型、成功吞吐、错误率、P50/P95/P99、持续时间、原始输出路径。
-- 禁止：把 sleep 微基准（如 E12）直接当生产容量。
+## 目标与现实的差距（练习目标）
+
+| 指标 | 练习目标 | 当前实测 |
+|---|---|---|
+| 下单 P99 | < 200ms | 752ms（仅 200 次/本机同机，未优化） |
+| 并发扣减超卖 | 0 | 0（T-P1 100 并发抢 10 成功 10） |
+| 订单查询 P99 | < 100ms | 未压测（仅游标分页正确性测试） |
+
+## 后续（未做）
+
+- 独立压测机、预热、长时间稳定性、混合负载（下单+支付+Outbox）。
+- 限流阈值标定（当前 `trading.rate-limit.order-permits-per-second` 默认 200 为配置默认，未经压测校准）。
+- 容量估算：数据库连接数 = 分片数 × 池大小；热点库存行锁竞争；Outbox 积压。
 
 ## 已可借用的机制证据
 
 - [E08 MySQL 索引与深分页](../project-04-performance-lab/e08-mysql-slow-sql/verification.md)：20 万行索引前后 EXPLAIN。
 - [E12 本机 HTTP 微基准](../project-04-performance-lab/e12-load-testing/verification.md)：仅单机回环，不是生产 QPS。
-
-## 容量估算（待 T-P1 后用真实数据填写）
-
-- 数据库连接数 = 分片数 × 池大小（分片后核算）。
-- 热点库存行的锁竞争评估。
-- 消息/Outbox 积压与投递延迟。
 
 ## 关联
 

@@ -1,7 +1,8 @@
 ---
 adr: ADR-007
-status: proposed
+status: accepted
 date: 2026-12-22
+decided: 2026-12-22
 deciders: learning-maintainer
 scope: project-02-distributed-scheduler S-P1
 ---
@@ -26,9 +27,9 @@ scope: project-02-distributed-scheduler S-P1
 | ZooKeeper 临时顺序节点 | 生态成熟 | 需 JVM/客户端依赖 | 依赖较多 |
 | 数据库行锁/租约表 | 无额外组件、可离线测试 | 需自建续期与失效检测 | 并发正确性需严格验证 |
 
-## 决策（proposed）
+## 决策（accepted）
 
-优先 etcd；在 etcd 不可用的学习环境，可先实现数据库租约表的等价逻辑并**明确标注非共识证明**，双 Leader 实验仍以真实 etcd 为准。
+采用 **etcd Lease + KV Txn（CAS）** 实现 Leader 选举：`campaign` 先 grant lease，再用事务 compare `create_revision==0` 写入 leader key；成功返回 `fenceToken = mod_revision`（单调递增）；`keepAlive` 续约，`resign` 撤销租约释放 key。存储侧 fencing 由 `fence_state` 表的条件更新（`WHERE token < ?`）兜底。
 
 ## 优势/代价
 
@@ -40,8 +41,12 @@ scope: project-02-distributed-scheduler S-P1
 
 ## 验证
 
-S-P1 需提供：真实 etcd 下双 Leader/分区实验记录（含 `fence_rejected` 计数）、旧 token 写被拒测试。
+S-P1 已用真实 etcd v3.5.17（本机 127.0.0.1:2379，数据目录 `.session_tmps`，不安装系统服务）验证：
+
+- `EtcdLeaderElectorTest` 2 项通过：node-A 竞选成功、node-B 在 node-A 持有租约期间竞选失败（0）、`keepAlive` 成功、`resign` 后释放；旧 fenceToken 被 `fence_state` 条件更新拒绝。
+- 发现并修复缺陷：etcd v3 txn 响应 header 只返回 `revision` 不返回 `mod_revision`，最初读 `mod_revision=0` 导致选举被误判失败 → 改为事务成功后 range 读回 leader key 的 `mod_revision` 作为 fenceToken。
+- `JobServiceTest` 7 项通过：任务创建/重复拒绝、触发按分片生成执行记录且幂等、暂停不可触发、旧 fenceToken 拒绝、claim/report 状态机幂等、超时回收、Worker 心跳与离线检测。
 
 ## 状态
 
-proposed（待 S-P1 开始时确认 etcd 版本并补部署方式）。
+accepted（2026-12-22，真实 etcd v3.5.17 验证后确认；双 Leader 网络分区演练仍需多节点 etcd 集群，未做）。

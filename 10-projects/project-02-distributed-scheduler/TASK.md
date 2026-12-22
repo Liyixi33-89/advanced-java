@@ -11,16 +11,18 @@
 - [x] Maven 骨架 `pom.xml`（Spring Boot 3.2.5 基线，沿用 ADR-006，待 S-P1 评审确认）
 - [ ] etcd 版本/部署 ADR（未定；本机未安装 etcd）
 
-## S-P1（未开始）
+## S-P1（部分完成：真实 etcd 已接入，见 [verification.md](verification.md)）
 
-- [ ] 任务模型 CRUD + Cron 校验
-- [ ] Leader 选举（etcd Campaign/Lease 或等价）与租约续期
-- [ ] `fence_token` 存储侧条件更新拒绝旧任期
-- [ ] Worker 注册、心跳、离线检测
-- [ ] 任务分片与 `assign_version`
-- [ ] 执行状态机与 `exec_id` 幂等
-- [ ] 最小测试：旧 token 被拒、任务只执行一次、Worker 宕机重派
-- [ ] 双 Leader 实验（真实 etcd，不能用单机 etcd 冒充）
+- [x] 任务模型 CRUD（创建/重复拒绝/暂停/列表）
+- [x] Leader 选举（etcd Lease + Txn CAS）与租约续期（keepAlive）
+- [x] `fence_token` 存储侧条件更新拒绝旧任期（`FenceStore`，4001）
+- [x] Worker 注册、心跳、离线检测
+- [x] 执行状态机与 `exec_id` 幂等（claim/report 条件更新）
+- [x] 最小测试：旧 token 被拒、任务只执行一次、Worker 心跳与离线
+- [ ] 任务分片分配与 `assign_version`（表已建，分配未实现）
+- [ ] Worker 宕机后任务重派（claim 状态机已就绪，重派循环未实现）
+- [ ] 双 Leader 网络分区实验（需多节点 etcd 集群，未做）
+- [ ] Cron 触发调度循环（当前手动 trigger）
 
 ## S-P2（未开始）
 

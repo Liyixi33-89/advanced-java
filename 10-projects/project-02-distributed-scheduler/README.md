@@ -1,6 +1,6 @@
 # 项目二：分布式任务调度平台
 
-> 状态：**S-P0 草案已建**（PRD/ARCH/DB/API/TASK + pom 骨架）；S-P1 未实现。不得把草案当已上线系统。
+> 状态：**S-P1 已实现并通过真实 MySQL + 真实 etcd v3.5.17 测试（9 项）**；S-P2+ 未实现。见 [verification.md](verification.md)。
 
 ## S-P0 产物索引
 
@@ -11,7 +11,8 @@
 | 数据库 | [DB.md](DB.md) | draft（DDL 未执行） |
 | API | [API.md](API.md) | draft |
 | ADR | [ADR-007](../../decisions/ADR-007-scheduler-coordination.md)、[ADR-006](../../decisions/ADR-006-project-tech-stack.md) | ADR-007 proposed（etcd 选型）；ADR-006 已 accepted（待 S-P1 评审复用） |
-| TASK | [TASK.md](TASK.md) | S-P0 已建；S-P1+ 未开始 |
+| TASK | [TASK.md](TASK.md) | S-P1 部分完成（S-P2+ 未开始） |
+| 验证 | [verification.md](verification.md) | S-P1 资产 PASS |
 | 代码骨架 | `pom.xml` | Spring Boot 3.2.5 骨架（未写业务代码） |
 
 ## 考察重点

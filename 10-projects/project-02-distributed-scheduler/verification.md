@@ -1,0 +1,52 @@
+# 项目二 S-P0/S-P1 验证报告
+
+> 状态：**S-P1 资产 PASS**（真实 MySQL 8.0.45 + 真实 etcd v3.5.17 测试通过）；个人能力待评审。不代表生产可用性/多节点容灾验证。
+
+## 环境
+
+| 项 | 值 |
+|---|---|
+| JDK | Temurin 21.0.12.1 |
+| Maven | 3.9.14 |
+| Spring Boot | 3.2.5 |
+| MySQL | 8.0.45（临时实例 127.0.0.1:13306，库 `scheduler_test`） |
+| etcd | v3.5.17（本机单节点 127.0.0.1:2379，数据目录 `.session_tmps/etcd`，未安装系统服务） |
+
+## 运行命令
+
+```powershell
+# 需本地 MySQL 13306 与 etcd 2379 可连
+
+mvn -o -B -f 10-projects/project-02-distributed-scheduler/pom.xml test
+```
+
+## S-P1 实现覆盖
+
+- `EtcdLeaderElector`：Lease grant → Txn compare `create_revision==0` 写 leader key → 读回 `mod_revision` 作为 `fenceToken`；`keepAlive` 续约；`resign` 撤销；查询当前 leader 与 fenceToken。仅用 JDK `HttpClient` 调 etcd v3 HTTP 网关，未引入 etcd 客户端依赖。
+- `FenceStore`：`fence_state` 表条件更新（`WHERE token < ?`）拒绝旧任期 token。
+- `JobService`/`JobRepository`：任务创建（重复拒绝）、暂停、触发（按分片生成执行记录，`uk_job_plan_shard` 唯一键幂等）、claim/report 状态机（重复回报幂等）、超时回收、Worker 心跳与离线检测、旧 fenceToken 拒绝（4001）。
+- Controller：`/api/jobs*`、`/api/internal/{heartbeat,claim,report,campaign,leader}`。
+- schema：`job`、`job_execution`、`worker`、`shard_assignment`、`scheduler_node`、`retry_queue`（S-P0 DDL 落地）。
+
+## 实际结果
+
+```text
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 -- dev.growth.scheduler.EtcdLeaderElectorTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 -- dev.growth.scheduler.JobServiceTest
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+覆盖点：node-A 竞选成功、node-B 在租约期内失败、keepAlive 成功、resign 后释放、旧 fenceToken 被拒、任务重复触发不重复生成、暂停不可触发、claim/report 幂等、超时标记、Worker 离线检测。
+
+## 过程中发现并修复的缺陷
+
+1. **etcd txn 响应无 `mod_revision`**：v3 `/v3/kv/txn` 响应的 `response_put.header` 只有 `revision`，最初读 `mod_revision` 得到 0 → 选举被判定失败。修复：事务成功后用 `/v3/kv/range` 读回 leader key 的 `mod_revision` 作为 `fenceToken`。
+2. 测试残留的永不过期 leader key 会阻塞后续竞选 → 测试前清理 leader key 并等待 TTL 过期。
+
+## 局限（未做）
+
+- 单节点 etcd，**未做**多节点集群的网络分区/双 Leader 演练；不能宣称分区安全性已证明。
+- 无真实 Cron 触发调度循环（触发由 `POST /api/jobs/trigger` 手动/测试驱动）；`retry_queue` 表已建但重试执行未实现。
+- 分片分配（`shard_assignment`）与重平衡未实现；Worker 拉取任务/租约未实现（只做了 claim 状态条件更新）。
+- 无指标/告警与压测。
