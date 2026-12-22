@@ -1,18 +1,18 @@
-# 项目一 T-P0/T-P1 · 可执行任务清单
+# 项目一 T-P0～T-P3 · 可执行任务清单
 
-> 状态：**draft**（T-P0 部分完成，T-P1 未开始）。每项需附验证命令/证据，不能只勾选。
+> 状态：**T-P0/T-P1/T-P2 已完成（真实 MySQL 19 项测试通过），T-P3 未开始**。每项需附验证命令/证据，不能只勾选。
 
-## T-P0（当前）
+## T-P0（已完成）
 
-- [x] PRD 范围与用户故事草案（[PRD.md](PRD.md)）
+- [x] PRD 范围与用户故事（[PRD.md](PRD.md)）
 - [x] 架构草案（[ARCH.md](ARCH.md)）
 - [x] DB 草案（[DB.md](DB.md)）
 - [x] API 草案（[API.md](API.md)）
-- [x] ADR-004/005/006（proposed）
-- [ ] ADR-006 版本确认（需实现前核对兼容矩阵）
-- [ ] T-P0 评审记录（Gate 通过）
+- [x] ADR-004/005/006（ADR-004/005/006 均已 accepted）
+- [x] ADR-006 版本确认（Spring Boot 3.2.5 / JDK 21 / MySQL 8.0.45 / JUnit 5.10.2）
+- [x] T-P0 评审记录（随 T-P1/T-P2 实现确认）
 
-## T-P1（最小链路已落地，2026-12-22 真实 MySQL 测试通过）
+## T-P1（已完成，真实 MySQL 11 项测试）
 
 - [x] 工程骨架（Spring Boot 3.2.5、JDK 21、依赖锁定）
 - [x] 建表脚本 `src/main/resources/db/schema.sql`（product/sku/stock/order/payment/outbox/idempotent）
@@ -21,16 +21,19 @@
 - [x] 订单状态机（CREATED/PAID/CANCELLED）
 - [x] Mock 支付 + 回调幂等（重复/金额校验）
 - [x] 订单查询游标分页 + 索引
-- [x] 最小测试：并发扣减、重复回调、状态非法、分页（11 项 JUnit PASS）
-- [ ] Flyway 迁移（当前用 Spring SQL init，Flyway 版本待确认）
+- [x] 最小测试：并发扣减、重复回调、状态非法、分页
+- [ ] Flyway 迁移（当前用 Spring SQL init；Flyway 版本待确认）
 
-## T-P2（未开始）
+## T-P2（已完成，真实 MySQL 8 项新增测试）
 
-- [ ] Outbox 投递器 + 重试 + 死信
-- [ ] 消费端幂等（event_id）
-- [ ] 预占超时释放任务
-- [ ] 对账脚本（订单/库存/支付）
-- [ ] 故障注入：投递失败、重复投递、消费宕机
+- [x] Outbox 投递器（`OutboxDispatcher` + `MessageSink` 抽象）
+- [x] 重试与指数退避（`next_retry_at`）、死信 `status=3`
+- [x] 消费端幂等（`OutboxConsumer` + `consumed_event` 唯一键）
+- [x] 预占超时释放（`StockReserveExpiryService`）
+- [x] 对账脚本（`ReconService` → `recon_diff`，重复执行幂等）
+- [x] 故障测试：投递失败、投递异常、重复消费、过期释放、已支付不释放、对账差异
+- [ ] 真实 MQ 接入（RocketMQ/Kafka）与事务消息对比（需新 ADR）
+- [ ] 定时任务真实调度验证（`OutboxMaintenanceJob` 默认关闭）
 
 ## T-P3（未开始）
 

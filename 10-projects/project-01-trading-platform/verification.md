@@ -1,6 +1,6 @@
-# 交易项目 T-P1 验证报告
+# 交易项目验证报告
 
-> 状态：**T-P1 最小链路资产 PASS**（真实 MySQL 测试通过），个人能力待评审。不是压测/高可用/生产验收。
+> 状态：**T-P1/T-P2 资产 PASS**（真实 MySQL 测试通过），个人能力待评审。不是压测/高可用/生产验收。
 
 ## 环境与版本（2026-12-22）
 
@@ -20,10 +20,11 @@
 
 ```powershell
 # 需本地 MySQL 13306 可连（或设置 TEST_DB_URL）
+
 mvn -o -B -f 10-projects/project-01-trading-platform/pom.xml test
 ```
 
-## 实现覆盖（T-P1 最小范围）
+## T-P1 实现覆盖
 
 - `order`、`order_item`、`stock`、`stock_reserve`、`payment`、`payment_callback_log`、`outbox_event`、`idempotent_record`、`sku`、`product` 表（`src/main/resources/db/schema.sql`）。
 - 库存条件更新 `UPDATE stock SET available=available-?, locked=locked+? WHERE sku_id=? AND available>=?`，防超卖。
@@ -32,25 +33,43 @@ mvn -o -B -f 10-projects/project-01-trading-platform/pom.xml test
 - Mock 支付 + 回调：金额校验、重复回调返回 `DUPLICATE_OK`、状态机前置、库存预占确认、OrderPaid Outbox 事件。
 - 取消订单释放库存/预占；游标分页按 `user_id + id`。
 
+## T-P2 实现覆盖（2026-12-22 新增）
+
+- `OutboxDispatcher`：扫描 `status=0` 且 `next_retry_at` 到期的事件，经 `MessageSink` 投递；成功 `status=1`，失败 `retry_count+1` 并按指数退避设置 `next_retry_at`，达到 `maxRetries`（默认 5）进入死信 `status=3`。
+- `MessageSink` 抽象 + `LoggingMessageSink` 默认实现；测试用 `FaultyMessageSink` 注入失败/异常。
+- `OutboxConsumer`：`consumed_event(event_id)` 唯一键去重，重复消费返回 false、不产生二次 `order_notification`，并标记 Outbox `status=2`（已消费）。
+- `StockReserveExpiryService`：扫描 `status=1 且 expire_at < now` 的预占，取消对应 CREATED 订单并释放库存；已支付订单不释放。
+- `ReconService`：检查「订单已支付但无成功支付单」「支付成功但订单未支付」「预占过期仍活跃」，写入 `recon_diff`（唯一键防重），重复执行幂等。
+- `OutboxMaintenanceJob`：可选定时任务（`trading.jobs.enabled=true` 才启用，默认关闭，避免测试依赖时间）。
+- schema 新增 `consumed_event`、`order_notification`、`recon_diff` 三张表。
+
 ## 实际结果
 
 ```text
 Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 -- dev.growth.trading.domain.OrderStatusTest
 Tests run: 8, Failures: 0, Errors: 0, Skipped: 0 -- dev.growth.trading.TradingServiceIntegrationTest
-Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0 -- dev.growth.trading.TradingOutboxFaultTest
+Tests run: 19, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
-集成测试覆盖：100 并发抢 10 库存成功 10；重复下单 requestId 只生成 1 单；支付回调重复 10 次只有 1 次 PAID 且回调日志 10 条；金额不一致拒绝且库存/状态不变；已支付订单不可取消；取消释放库存；库存不足不生成订单；游标分页返回正确条数。
+T-P1 集成测试覆盖：100 并发抢 10 库存成功 10；重复下单 requestId 只生成 1 单；支付回调重复 10 次只有 1 次 PAID 且回调日志 10 条；金额不一致拒绝且库存/状态不变；已支付订单不可取消；取消释放库存；库存不足不生成订单；游标分页返回正确条数。
 
-## 局限与未完成（T-P2/T-P3）
+T-P2 故障测试覆盖：Outbox 投递并标记已发送；持续失败 5 次后进入死信且 `status=3`、`retry_count=5`；`MessageSink` 抛异常不导致调度器崩溃；重复消费 10 次只产生 1 条通知；支付回调后 OrderPaid 事件只投递/消费一次；过期预占取消订单、释放库存且二次执行不重复释放；已支付订单过期预占不被释放；对账发现 2 条差异且重复执行幂等。
 
-- 尚未实现 Outbox 投递器/重试/死信（当前只写入 outbox 表，无投递消费）。
-- 未实现预占超时释放定时任务、对账脚本、故障注入。
+## 过程中发现并修复的缺陷
+
+1. T-P1：游标分页多取一条（`size+1` 用于判断下一页）后未截断，返回 11 条 → `OrderService.page` 截断后重跑通过。
+2. T-P2：`StockReserveRepository.findExpired` 未查询 `order_no` 列，导致 `StockReserveExpiryService` 读 `reserve.get("order_no")` 为 null、过期预占无法取消订单与释放库存 → 补列后测试通过。该缺陷由 T-P2 过期释放测试直接暴露。
+
+## 局限与未完成（T-P3）
+
+- 真实 MQ 未接入：`MessageSink` 当前为日志实现；事务消息对比未做（ADR-004 已接受 Outbox，真实 MQ 接入需另开 ADR）。
+- 未做压测（BENCHMARK 仍为计划）；未做限流/熔断/降级与可观测性指标。
 - 支付回调仅做 Mock 校验，无签名验签；未做真实渠道。
-- 未做压测（BENCHMARK 仍为计划）；未做限流/熔断/降级与可观测性。
-- 测试使用真实 MySQL 8.0.45 临时实例；CI 需 MySQL service（见 `.github/workflows/java-build.yml` 的 trading-platform job）。
+- 购物车接口未实现（表已建）。
+- 定时任务默认关闭，未在真实调度中验证时间行为；`ReconService` 依赖 `CURDATE()`，跨天场景未测。
 
 ## 关联
 
-[TASK.md](TASK.md)、[TEST.md](TEST.md)、[DB.md](DB.md)、[ARCH.md](ARCH.md)。
+[TASK.md](TASK.md)、[TEST.md](TEST.md)、[DB.md](DB.md)、[ARCH.md](ARCH.md)、[ADR-004](../../decisions/ADR-004-transaction-consistency.md)。

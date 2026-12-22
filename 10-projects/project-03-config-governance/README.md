@@ -1,6 +1,17 @@
-﻿# 项目三：统一配置中心与服务治理平台
+# 项目三：统一配置中心与服务治理平台
 
-> 状态：**planned**。尚未实现。
+> 状态：**C-P0 草案已建**（PRD/ARCH/DB/API/TASK）；C-P1 未实现。不得把草案当已上线系统。
+
+## C-P0 产物索引
+
+| 产物 | 文件 | 状态 |
+|---|---|---|
+| PRD | [PRD.md](PRD.md) | draft |
+| 架构 | [ARCH.md](ARCH.md) | draft |
+| 数据库 | [DB.md](DB.md) | draft（DDL 未执行） |
+| API | [API.md](API.md) | draft |
+| TASK | [TASK.md](TASK.md) | C-P0 已建；C-P1+ 未开始 |
+| ADR | 复用 [ADR-006](../../decisions/ADR-006-project-tech-stack.md)（待 C-P1 评审）；Redis 版本待选型 | — |
 
 ## 考察重点
 

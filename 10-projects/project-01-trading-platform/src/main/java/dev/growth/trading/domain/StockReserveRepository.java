@@ -34,7 +34,8 @@ public class StockReserveRepository {
     }
 
     public List<Map<String, Object>> findExpired(LocalDateTime now) {
-        return jdbc.queryForList("SELECT reserve_no, sku_id, quantity FROM stock_reserve WHERE status = 1 AND expire_at < ?",
+        return jdbc.queryForList("SELECT reserve_no, order_no, sku_id, quantity FROM stock_reserve " +
+                        "WHERE status = 1 AND expire_at < ?",
                 Timestamp.valueOf(now));
     }
 }

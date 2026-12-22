@@ -123,3 +123,31 @@ CREATE TABLE IF NOT EXISTS idempotent_record (
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   UNIQUE KEY uk_idem_type_key (biz_type, biz_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS consumed_event (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  event_id VARCHAR(48) NOT NULL,
+  event_type VARCHAR(64) NOT NULL,
+  handled_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  UNIQUE KEY uk_consumed_event (event_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='消费端事件去重（T-P2）';
+
+CREATE TABLE IF NOT EXISTS order_notification (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  event_id VARCHAR(48) NOT NULL,
+  order_no VARCHAR(40) NOT NULL,
+  event_type VARCHAR(64) NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  UNIQUE KEY uk_notify_event (event_id),
+  KEY idx_notify_order (order_no)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='消费侧副产物（T-P2 幂等演示）';
+
+CREATE TABLE IF NOT EXISTS recon_diff (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  biz_date DATE NOT NULL,
+  diff_type VARCHAR(32) NOT NULL COMMENT 'PAID_ORDER_NO_PAYMENT/PAYMENT_SUCCESS_NOT_PAID/RESERVE_EXPIRED_ACTIVE',
+  biz_key VARCHAR(64) NOT NULL,
+  detail VARCHAR(500) NOT NULL DEFAULT '',
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  UNIQUE KEY uk_recon_date_type_key (biz_date, diff_type, biz_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对账差异（T-P2）';

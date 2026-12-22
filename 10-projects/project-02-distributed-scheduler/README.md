@@ -1,6 +1,18 @@
-﻿# 项目二：分布式任务调度平台
+# 项目二：分布式任务调度平台
 
-> 状态：**planned**。尚未实现。
+> 状态：**S-P0 草案已建**（PRD/ARCH/DB/API/TASK + pom 骨架）；S-P1 未实现。不得把草案当已上线系统。
+
+## S-P0 产物索引
+
+| 产物 | 文件 | 状态 |
+|---|---|---|
+| PRD | [PRD.md](PRD.md) | draft |
+| 架构 | [ARCH.md](ARCH.md) | draft |
+| 数据库 | [DB.md](DB.md) | draft（DDL 未执行） |
+| API | [API.md](API.md) | draft |
+| ADR | [ADR-007](../../decisions/ADR-007-scheduler-coordination.md)、[ADR-006](../../decisions/ADR-006-project-tech-stack.md) | ADR-007 proposed（etcd 选型）；ADR-006 已 accepted（待 S-P1 评审复用） |
+| TASK | [TASK.md](TASK.md) | S-P0 已建；S-P1+ 未开始 |
+| 代码骨架 | `pom.xml` | Spring Boot 3.2.5 骨架（未写业务代码） |
 
 ## 考察重点
 
