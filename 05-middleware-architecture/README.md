@@ -1,6 +1,6 @@
 # 中间件架构与选型
 
-> 状态：**待学习**。Kafka 已建立核心深挖正文（draft）；其他主题仅索引。
+> 状态：**正文已建**（rocketmq/kafka/elasticsearch/gateway/nacos/sentinel/middleware-selection 均有正文）；个人学习与能力验收仍待完成。
 
 ## 定位
 

@@ -1,6 +1,6 @@
 # kafka · 核心深挖入口
 
-> 内容状态：draft（机制与学习路线已建，实验未运行）。不是生产选型或已验证容量。决策见 [ADR-002](../../decisions/ADR-002-kafka-research-priority.md)。
+> 内容状态：draft（机制正文 [kafka-mechanics.md](kafka-mechanics.md) 已建；E10 仅跑了本机单机分区消费实验，非集群/可靠性/容量验证）。决策见 [ADR-002](../../decisions/ADR-002-kafka-research-priority.md)。
 
 ## 前置与顺序
 
@@ -9,7 +9,9 @@
 
 ## 当前任务
 
-暂无独立正文或新实现。按 [知识模板](../../.ai/templates/knowledge.md) 准备一个有范围、机制边界、替代方案、故障场景与证据的任务；不批量生成材料。
+- [Kafka 核心机制：从日志到消费者组与治理](kafka-mechanics.md)
+
+按 [知识模板](../../.ai/templates/knowledge.md) 推进学习任务；实验仅 E10（本机单机 3 分区 300 条，单消费者约 11s、3 消费者约 4.2s），不代表集群可靠性或生产容量。
 
 ## Gate 与关联
 

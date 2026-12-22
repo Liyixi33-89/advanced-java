@@ -1,6 +1,6 @@
 # jvm · 主题入口
 
-> 内容状态：planned。仅建立前置、学习顺序和验收入口，不表示已经学习或已有可运行实现。
+> 内容状态：已有正文（draft/experimentally-verified 见各篇 front matter）。学习进度与能力等级仍需个人验收。
 
 ## 前置与顺序
 
@@ -9,7 +9,9 @@
 
 ## 当前任务
 
-暂无独立正文或新实现。按 [知识模板](../../.ai/templates/knowledge.md) 准备一个有范围、机制边界、替代方案、故障场景与证据的任务；不批量生成材料。
+- [JVM 调优：JFR、G1 与 ZGC 的适用边界](jfr-g1-zgc-tuning.md)
+
+按 [知识模板](../../.ai/templates/knowledge.md) 推进学习任务（前置检查 → 原理/源码 → 最小实验 → 工程应用 → 评审 → 验收 → 复盘）；不批量生成材料。
 
 ## Gate 与关联
 

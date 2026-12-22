@@ -1,6 +1,6 @@
 # Java 底层与性能工程
 
-> 状态：**试点中**。唯一已建正文是 [ThreadPoolExecutor](thread-pool/thread-pool-executor.md)，其余主题待学习。
+> 状态：**正文已建**（10 个专题入口均有 draft/experimentally-verified 正文）；个人学习与能力验收仍待完成，见 [学习进度](../01-roadmap/learning-progress.md)。
 
 ## 定位
 
