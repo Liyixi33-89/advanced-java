@@ -25,10 +25,10 @@
 
 | 主题 | 状态 |
 |---|---|
-| code-quality / code-review | planned（规则已在 00-governance / CONTRIBUTING） |
-| automated-testing / ci-cd | planned |
-| docker-kubernetes / security | planned |
-| cost-optimization / engineering-efficiency | planned |
+| [code-quality](code-quality/code-quality-rules-and-tooling.md) / [code-review](code-review/code-review-mechanism.md) | draft |
+| [automated-testing](automated-testing/automated-testing-strategy.md) / [ci-cd](ci-cd/ci-cd-pipeline.md) | draft |
+| [docker-kubernetes](docker-kubernetes/docker-kubernetes-basics.md) / [security](security/security-credentials-supply-chain.md) | draft |
+| [cost-optimization](cost-optimization/cost-optimization-basics.md) / [engineering-efficiency](engineering-efficiency/engineering-efficiency-practices.md) | draft |
 
 ## 本模块 Gate
 
