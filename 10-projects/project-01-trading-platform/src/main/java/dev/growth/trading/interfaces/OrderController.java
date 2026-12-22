@@ -22,16 +22,19 @@ public class OrderController {
     private final OrderGuard orderGuard;
     private final MetricsRegistry metrics;
     private final dev.growth.trading.common.DegradeSwitch degradeSwitch;
+    private final dev.growth.trading.common.ConfigCenterDegradeClient configCenterDegradeClient;
 
     public OrderController(OrderService orderService, OrderRepository orderRepository, SkuRepository skuRepository,
                            OrderGuard orderGuard, MetricsRegistry metrics,
-                           dev.growth.trading.common.DegradeSwitch degradeSwitch) {
+                           dev.growth.trading.common.DegradeSwitch degradeSwitch,
+                           dev.growth.trading.common.ConfigCenterDegradeClient configCenterDegradeClient) {
         this.orderService = orderService;
         this.orderRepository = orderRepository;
         this.skuRepository = skuRepository;
         this.orderGuard = orderGuard;
         this.metrics = metrics;
         this.degradeSwitch = degradeSwitch;
+        this.configCenterDegradeClient = configCenterDegradeClient;
     }
 
     public record CreateOrderRequest(long userId, long skuId, int quantity, String requestId) { }
@@ -96,6 +99,23 @@ public class OrderController {
     @GetMapping("/degrade")
     public ApiResult<Map<String, Boolean>> degradeStatus() {
         return ApiResult.ok(degradeSwitch.snapshot());
+    }
+
+    /** 从配置中心拉取降级开关（degrade.{name}）并应用到本地；返回应用数量（-1 表示拉取失败，保留旧值）。 */
+    @PostMapping("/degrade/refresh")
+    public ApiResult<Map<String, Object>> refreshDegrade() {
+        int applied = configCenterDegradeClient.refresh();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("applied", applied);
+        out.put("enabled", configCenterDegradeClient.isEnabled());
+        out.put("lastError", configCenterDegradeClient.lastError());
+        out.put("switches", degradeSwitch.snapshot());
+        return ApiResult.ok(out);
+    }
+
+    @GetMapping("/degrade/status")
+    public ApiResult<Map<String, Object>> degradeConfigStatus() {
+        return ApiResult.ok(configCenterDegradeClient.status());
     }
 
     /** 非核心接口示例：商品列表。降级开关打开时返回空列表（不访问 DB），保留核心下单链路。 */

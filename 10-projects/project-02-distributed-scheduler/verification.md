@@ -54,6 +54,23 @@ BUILD SUCCESS
 1. **etcd txn 响应无 `mod_revision`**：v3 `/v3/kv/txn` 响应的 `response_put.header` 只有 `revision`，最初读 `mod_revision` 得到 0 → 选举被判定失败。修复：事务成功后用 `/v3/kv/range` 读回 leader key 的 `mod_revision` 作为 `fenceToken`。
 2. 测试残留的永不过期 leader key 会阻塞后续竞选 → 测试前清理 leader key 并等待 TTL 过期。
 
+## S-P3 新增（2026-12-22）
+
+- **协作式超时中断** `CooperativeCancelService`：调度侧 `requestCancel` 置 `cancel_requested=1`（不杀线程）；Worker 安全停止点 `shouldStop(execId)` 检查；`acknowledgeCancel` 把 RUNNING 收敛为 CANCELLED(5)；`requestCancelForTimeouts` 按超时批量标记。接口：`POST /api/internal/cancel/{execId}`、`/ack`、`GET /api/internal/cancel/{execId}`。
+- **一致性哈希分片重平衡** `ConsistentHashRing`（FNV-1a + splitmix64 混淆、160 虚拟节点）+ `ShardService.rebalance`（只迁移必要分片，写 `assign_version` 递增）：`POST /api/jobs/{jobKey}/shards/rebalance`。
+- **多节点 etcd 分区演练**：[E14](../project-04-performance-lab/e14-etcd-quorum/verification.md)（3 节点 etcd v3.5.17 quorum 语义 PASS）。
+
+## S-P3 测试结果
+
+```text
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 -- EtcdLeaderElectorTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 -- JobServiceTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 -- RetryAndShardTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0 -- Spark3Test（哈希环稳定性/最小迁移/重平衡/协作取消/超时批量取消）
+Tests run: 21, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
 ## 局限（未做）
 
 - 单节点 etcd，**未做**多节点集群的网络分区/双 Leader 演练；不能宣称分区安全性已证明。

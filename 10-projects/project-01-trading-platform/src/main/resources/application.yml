@@ -34,6 +34,13 @@ trading:
     topic: ${MQ_TOPIC:trading-events}
     group-id: ${MQ_GROUP_ID:trading-consumer-group}
     ack-timeout-ms: ${MQ_ACK_TIMEOUT_MS:3000}
+  config-center:
+    enabled: ${CONFIG_CENTER_ENABLED:false}
+    base-url: ${CONFIG_CENTER_URL:http://127.0.0.1:8081}
+    app-name: ${CONFIG_CENTER_APP:trading-platform}
+    env: ${CONFIG_CENTER_ENV:prod}
+    tenant: ${CONFIG_CENTER_TENANT:default}
+    namespace: ${CONFIG_CENTER_NAMESPACE:public}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
     order-permits-per-second: ${ORDER_RATE_LIMIT:200}

@@ -32,8 +32,10 @@
 - [x] Worker 宕机重派（`reassignOffline`）
 - [x] Worker 拉取任务（`claimNextWaiting` + `/api/internal/pull`）
 - [x] 最小测试：重试入队/到期领取/达上限死信、离线重派、分片分配与旧版本拒绝、拉取
-- [ ] 协作式超时中断（任务执行器主动停止）未实现
-- [ ] 分片重平衡（一致性哈希/最小迁移）未实现（当前为轮询分配）
+- [x] 协作式超时中断（`CooperativeCancelService`：cancel_requested → Worker 安全停止点 ack）
+- [x] 分片重平衡（`ConsistentHashRing` 160 虚拟节点 + `ShardService.rebalance` 最小迁移）
+- [ ] 真实多节点 etcd 网络分区演练（E14 用 3 节点 etcd 单机进程验证 quorum，未做真实网络隔离）
+- [ ] 压测（触发吞吐/精度/内存）
 
 ## S-P3（未开始）
 

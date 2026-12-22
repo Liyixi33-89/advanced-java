@@ -15,12 +15,21 @@ public class ConfigController {
     private final ConfigService configService;
     private final LongPollingService longPollingService;
     private final dev.growth.config.application.GrayReleaseService grayReleaseService;
+    private final dev.growth.config.application.BatchReleaseService batchReleaseService;
+    private final dev.growth.config.application.ClientInstanceService clientInstanceService;
+    private final dev.growth.config.application.TenantGuard tenantGuard;
 
     public ConfigController(ConfigService configService, LongPollingService longPollingService,
-                            dev.growth.config.application.GrayReleaseService grayReleaseService) {
+                            dev.growth.config.application.GrayReleaseService grayReleaseService,
+                            dev.growth.config.application.BatchReleaseService batchReleaseService,
+                            dev.growth.config.application.ClientInstanceService clientInstanceService,
+                            dev.growth.config.application.TenantGuard tenantGuard) {
         this.configService = configService;
         this.longPollingService = longPollingService;
         this.grayReleaseService = grayReleaseService;
+        this.batchReleaseService = batchReleaseService;
+        this.clientInstanceService = clientInstanceService;
+        this.tenantGuard = tenantGuard;
     }
 
     public record GrayRequest(String tenant, String env, String appName, String namespace,
@@ -119,6 +128,11 @@ public class ConfigController {
         long appId = configService.appId(tenant, env, appName, namespace);
         Long grayVersion = clientId == null && ip == null ? null
                 : grayReleaseService.resolveGrayVersion(appId, clientId, ip, null);
+        Long batchVersion = grayVersion == null && clientId != null
+                ? batchReleaseService.resolveBatchVersion(appId, clientId) : null;
+        if (batchVersion != null) {
+            grayVersion = batchVersion;
+        }
         if (grayVersion != null) {
             Map<String, Object> snap = grayReleaseService.snapshotOfVersion(appId, grayVersion);
             if (snap != null) {
@@ -160,5 +174,89 @@ public class ConfigController {
                                                          @RequestParam(defaultValue = "public") String namespace) {
         long appId = configService.appId(tenant, env, appName, namespace);
         return ApiResult.ok(grayReleaseService.listReleases(appId));
+    }
+
+    public record BatchStartRequest(String tenant, String env, String appName, String namespace,
+                                    long version, int batchTotal, String operator) { }
+
+    public record BatchAbortRequest(String reason, String operator) { }
+
+    public record ClientReportRequest(String tenant, String env, String appName, String namespace,
+                                      String clientId, String ip, long currentVersion) { }
+
+    public record MemberGrantRequest(String tenant, String operator, String role) { }
+
+    @PostMapping("/batch")
+    public ApiResult<Map<String, Object>> startBatch(@RequestBody BatchStartRequest request) {
+        String tenant = orDefault(request.tenant(), "default");
+        tenantGuard.requireWrite(tenant, request.operator());
+        long appId = configService.appId(tenant, orDefault(request.env(), "prod"),
+                request.appName(), orDefault(request.namespace(), "public"));
+        return ApiResult.ok(batchReleaseService.startBatch(appId, request.version(), request.batchTotal(),
+                request.operator()));
+    }
+
+    @PostMapping("/batch/{releaseId}/advance")
+    public ApiResult<Map<String, Object>> advanceBatch(@PathVariable long releaseId,
+                                                       @RequestParam String operator,
+                                                       @RequestParam(defaultValue = "default") String tenant) {
+        tenantGuard.requireWrite(tenant, operator);
+        return ApiResult.ok(batchReleaseService.advanceBatch(releaseId, operator));
+    }
+
+    @PostMapping("/batch/{releaseId}/abort")
+    public ApiResult<Map<String, Object>> abortBatch(@PathVariable long releaseId,
+                                                     @RequestBody BatchAbortRequest request,
+                                                     @RequestParam(defaultValue = "default") String tenant) {
+        tenantGuard.requireWrite(tenant, request.operator());
+        return ApiResult.ok(batchReleaseService.abortBatch(releaseId, request.reason(), request.operator()));
+    }
+
+    @GetMapping("/batch/releases")
+    public ApiResult<List<Map<String, Object>>> batchReleases(@RequestParam String appName,
+                                                              @RequestParam(defaultValue = "default") String tenant,
+                                                              @RequestParam(defaultValue = "prod") String env,
+                                                              @RequestParam(defaultValue = "public") String namespace) {
+        long appId = configService.appId(tenant, env, appName, namespace);
+        return ApiResult.ok(batchReleaseService.listBatches(appId));
+    }
+
+    @PostMapping("/clients/report")
+    public ApiResult<Map<String, Object>> clientReport(@RequestBody ClientReportRequest request) {
+        String tenant = orDefault(request.tenant(), "default");
+        long appId = configService.appId(tenant, orDefault(request.env(), "prod"),
+                request.appName(), orDefault(request.namespace(), "public"));
+        clientInstanceService.report(appId, request.clientId(), request.ip(), request.currentVersion());
+        return ApiResult.ok(Map.of("clientId", request.clientId(), "reported", true));
+    }
+
+    @GetMapping("/clients/verify")
+    public ApiResult<Map<String, Object>> verifyClients(@RequestParam String appName, @RequestParam long targetVersion,
+                                                        @RequestParam(defaultValue = "default") String tenant,
+                                                        @RequestParam(defaultValue = "prod") String env,
+                                                        @RequestParam(defaultValue = "public") String namespace) {
+        long appId = configService.appId(tenant, env, appName, namespace);
+        return ApiResult.ok(clientInstanceService.verifyEffective(appId, targetVersion));
+    }
+
+    @GetMapping("/clients")
+    public ApiResult<Map<String, Object>> listClients(@RequestParam String appName,
+                                                      @RequestParam(defaultValue = "default") String tenant,
+                                                      @RequestParam(defaultValue = "prod") String env,
+                                                      @RequestParam(defaultValue = "public") String namespace) {
+        long appId = configService.appId(tenant, env, appName, namespace);
+        return ApiResult.ok(Map.of("distribution", clientInstanceService.versionDistribution(appId),
+                "clients", clientInstanceService.list(appId)));
+    }
+
+    @PostMapping("/tenants/members")
+    public ApiResult<Map<String, Object>> grantMember(@RequestBody MemberGrantRequest request) {
+        tenantGuard.grant(request.tenant(), request.operator(), orDefault(request.role(), "OWNER"));
+        return ApiResult.ok(Map.of("tenant", request.tenant(), "operator", request.operator(), "granted", true));
+    }
+
+    @GetMapping("/tenants/members")
+    public ApiResult<List<Map<String, Object>>> listMembers(@RequestParam String tenant) {
+        return ApiResult.ok(tenantGuard.members(tenant));
     }
 }

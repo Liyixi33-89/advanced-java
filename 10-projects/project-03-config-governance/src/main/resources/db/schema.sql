@@ -79,6 +79,14 @@ CREATE TABLE IF NOT EXISTS client_instance (
   KEY idx_app_status (app_id, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS tenant_member (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  tenant VARCHAR(64) NOT NULL,
+  operator VARCHAR(64) NOT NULL,
+  role VARCHAR(16) NOT NULL COMMENT 'ADMIN/OWNER/VIEWER',
+  UNIQUE KEY uk_tenant_operator (tenant, operator)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS audit_log (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
   tenant VARCHAR(64) NOT NULL DEFAULT 'default',

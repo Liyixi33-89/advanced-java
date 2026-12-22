@@ -21,7 +21,10 @@
 - [x] 最小测试：隔离、版本不可变、Diff、回滚、长轮询生效/唤醒/超时、配置中心宕机可启动
 - [x] 非阻塞长轮询（`DeferredResult` + 调度器超时）
 - [x] 灰度发布（ALL/RATIO/IP/TAG + 关闭回滚；`release_record` 落库）
-- [ ] 分批发布（多 batch 顺序推进）未实现
+- [x] 分批发布（`BatchReleaseService`：BATCH 分桶 + 推进/中止回滚）
+- [x] 客户端实例上报与生效验证（`ClientInstanceService`）
+- [x] 最小多租户权限（`TenantGuard` + `tenant_member`，`config.tenant.enforce` 开关）
+- [ ] 压测与可观测性指标（C-P3）
 
 ## C-P2（未开始）
 

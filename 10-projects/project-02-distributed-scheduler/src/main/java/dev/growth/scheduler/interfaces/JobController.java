@@ -19,16 +19,19 @@ public class JobController {
     private final EtcdLeaderElector elector;
     private final dev.growth.scheduler.application.ShardService shardService;
     private final dev.growth.scheduler.application.RetryService retryService;
+    private final dev.growth.scheduler.application.CooperativeCancelService cooperativeCancelService;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     public JobController(JobService jobService, EtcdLeaderElector elector,
                          dev.growth.scheduler.application.ShardService shardService,
                          dev.growth.scheduler.application.RetryService retryService,
+                         dev.growth.scheduler.application.CooperativeCancelService cooperativeCancelService,
                          org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.jobService = jobService;
         this.elector = elector;
         this.shardService = shardService;
         this.retryService = retryService;
+        this.cooperativeCancelService = cooperativeCancelService;
         this.jdbc = jdbc;
     }
 
@@ -192,5 +195,31 @@ public class JobController {
     @PostMapping("/internal/workers/offline")
     public ApiResult<Map<String, Object>> offline(@RequestParam(defaultValue = "30") int heartbeatTimeoutSec) {
         return ApiResult.ok(retryService.reassignOffline(java.time.LocalDateTime.now().minusSeconds(heartbeatTimeoutSec)));
+    }
+
+    @PostMapping("/jobs/{jobKey}/shards/rebalance")
+    public ApiResult<Map<String, Object>> rebalance(@PathVariable String jobKey) {
+        return ApiResult.ok(shardService.rebalance(jobKey));
+    }
+
+    @PostMapping("/internal/cancel/{execId}")
+    public ApiResult<Map<String, Object>> requestCancel(@PathVariable String execId) {
+        int updated = cooperativeCancelService.requestCancel(execId);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("execId", execId);
+        out.put("cancelRequested", updated == 1);
+        return ApiResult.ok(out);
+    }
+
+    @PostMapping("/internal/cancel/{execId}/ack")
+    public ApiResult<Map<String, Object>> acknowledgeCancel(@PathVariable String execId,
+                                                            @RequestParam String workerId) {
+        boolean accepted = cooperativeCancelService.acknowledgeCancel(execId, workerId);
+        return ApiResult.ok(Map.of("execId", execId, "canceled", accepted));
+    }
+
+    @GetMapping("/internal/cancel/{execId}")
+    public ApiResult<Map<String, Object>> cancelStatus(@PathVariable String execId) {
+        return ApiResult.ok(cooperativeCancelService.status(execId));
     }
 }

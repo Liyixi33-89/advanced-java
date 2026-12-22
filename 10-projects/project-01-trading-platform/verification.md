@@ -140,6 +140,11 @@ BUILD SUCCESS
 
 - **多 Spring 上下文的 Hikari 连接池耗尽 MySQL**：`application-test.yml` 的 `maximum-pool-size: 32`，新增的端到端测试上下文与原有 3 个上下文并发存在时超过 MySQL `max_connections=151` → 报 `Too many connections`。改为 8 后 49 项全部通过。
 
+## 第三轮追加：降级开关接配置中心 + 集群限流（2026-12-22）
+
+- **降级开关接配置中心** `ConfigCenterDegradeClient`：`trading.config-center.enabled=true` 时从配置中心 `/api/configs/pull` 拉取 `degrade.{name}` 键并写入本地 `DegradeSwitch`；配置中心不可达保留上次生效值（fail-safe）；接口 `POST /api/degrade/refresh`、`GET /api/degrade/status`。`ConfigCenterDegradeClientTest` 3 项（JDK HttpServer 模拟配置中心：应用/切换/不可达保留/禁用不调用）。
+- **集群限流配额** `ClusterQuotaClient`：Redis `quota:{name}:instances` hash 注册实例，总配额按实例数均分（每实例本地限流配额 = 总配额/实例数）；Redis 不可达回退总配额。`ClusterQuotaClientTest` 4 项（两实例均分、禁用本地、不可达回退、Redis 键校验）。
+
 ## 局限与未完成
 
 - 真实 MQ 仅 Kafka（RocketMQ 对比未验证）；单节点 KRaft 无副本，未验证 broker 宕机/多副本。

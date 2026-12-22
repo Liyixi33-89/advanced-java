@@ -77,6 +77,55 @@ public class ShardService {
         }
     }
 
+    /**
+     * S-P3 一致性哈希重平衡：把分片按一致性哈希环分配给在线 Worker，只迁移必要分片。
+     * 返回 {moved: [分片迁移记录], unchanged: 未变化数量, assignVersion}。
+     */
+    public Map<String, Object> rebalance(String jobKey) {
+        Map<String, Object> job = jobRepository.findJob(jobKey);
+        if (job == null) {
+            throw new BizException("2001", "任务不存在");
+        }
+        long jobId = ((Number) job.get("id")).longValue();
+        int shardTotal = ((Number) job.get("shard_total")).intValue();
+        List<Map<String, Object>> workers = jobRepository.onlineWorkers();
+        if (workers.isEmpty()) {
+            throw new BizException("4002", "没有在线 Worker 可分配");
+        }
+        java.util.List<String> workerIds = new ArrayList<>();
+        for (Map<String, Object> w : workers) {
+            workerIds.add(String.valueOf(w.get("worker_id")));
+        }
+        ConsistentHashRing ring = new ConsistentHashRing(160, workerIds);
+        Map<Integer, String> before = new java.util.LinkedHashMap<>();
+        for (Map<String, Object> row : list(jobKey)) {
+            before.put(((Number) row.get("shard_index")).intValue(), String.valueOf(row.get("worker_id")));
+        }
+        long nextVersion = nextAssignVersion(jobId);
+        List<Map<String, Object>> moved = new ArrayList<>();
+        int unchanged = 0;
+        for (int shard = 0; shard < shardTotal; shard++) {
+            String workerId = ring.ownerOf("shard-" + shard);
+            String previous = before.get(shard);
+            upsertAssignment(jobId, shard, workerId, nextVersion);
+            if (previous != null && !previous.equals(workerId)) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("shardIndex", shard);
+                row.put("from", previous);
+                row.put("to", workerId);
+                moved.add(row);
+            } else {
+                unchanged++;
+            }
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("jobKey", jobKey);
+        out.put("assignVersion", nextVersion);
+        out.put("moved", moved);
+        out.put("unchanged", unchanged);
+        return out;
+    }
+
     private void upsertAssignment(long jobId, int shardIndex, String workerId, long assignVersion) {
         appliedOrInserted(jobId, shardIndex, workerId, assignVersion);
     }

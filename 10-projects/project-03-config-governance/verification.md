@@ -51,6 +51,24 @@ BUILD SUCCESS
 - 测试断言修正：`saveDraft` 会先建 app，未发布时 `pull` 返回空 `values` 而非 404（正确行为），修正断言。
 - 设计调整：草稿与生效分离（新增 `draft_item` 表），避免「保存即生效」。
 
+## C-P2 新增（2026-12-22）
+
+- **分批发布** `BatchReleaseService`：`target_type=BATCH`，`target_value=released/total`；客户端按 `clientId` 稳定分桶，`bucket < released` 才命中目标版本；`advanceBatch` 推进、`abortBatch` 标 FAILED 并自动关闭回滚；接口 `POST /api/configs/batch`、`/{releaseId}/advance`、`/{releaseId}/abort`、`GET /batch/releases`。`pull` 优先按灰度（IP/TAG/RATIO）→ 分批命中。
+- **客户端实例上报与生效验证** `ClientInstanceService`：`POST /api/configs/clients/report`、`GET /api/configs/clients/verify?targetVersion=`（版本分布/滞后客户端/是否全部生效）、`GET /api/configs/clients`。
+- **最小多租户权限** `TenantGuard`：`tenant_member(tenant, operator, role)`，`config.tenant.enforce`（默认 false 兼容既有测试）打开后写操作要求 OWNER/ADMIN（ADMIN 可跨租户），未授权返回 2003；`POST/GET /api/configs/tenants/members`。
+- schema 增加 `tenant_member` 表。
+
+## C-P2 测试结果
+
+```text
+Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0 -- ConfigCp2Test（分桶稳定/分批推进/中止回滚/目标版本校验/客户端上报与生效/租户权限）
+Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0 -- ConfigHttpTest
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- ConfigServiceTest
+Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0 -- GrayAndRedisTest
+Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
 ## 局限（未做）
 
 - 跨实例广播未用真实 Redis（`ConfigEventBus` 为内存实现）；`release_record` 灰度/分批发布与自动回滚未实现。
