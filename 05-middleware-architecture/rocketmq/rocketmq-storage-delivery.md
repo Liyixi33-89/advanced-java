@@ -99,9 +99,16 @@ RocketMQ 顺序写 CommitLog 吞吐高；Kafka 分区并行与零拷贝也在高
 
 ## 验收
 
-- 资产：draft（理论）+ E10 Kafka 实验。
+- 资产：draft（理论）+ E10 Kafka 实验 + E15 RocketMQ 事务消息实验（PASS）。
 - 个人：能讲清 CommitLog/ConsumeQueue/事务消息回查，并给出与 Kafka 的选型理由。
 
 ## 演进与复盘
 
-遗留：未安装 RocketMQ 做真实发送/消费/重试/死信实验；未做事务消息回查实验；MQ 选型需 ADR。
+E15 已在真实 RocketMQ 5.3.1（NameServer 9876 + Broker 10911）验证：
+
+- 普通消息投递/消费正常；
+- 事务消息 COMMIT 后消费端收到；ROLLBACK 后消费端收不到（半消息不可见）；
+- UNKNOWN → Broker 回查 `checkLocalTransaction`（实测 checkCount=1）→ 回查确认 COMMIT 则收到、确认 ROLLBACK 则不收到。
+- 与 Kafka 的差异见 [E15 README](../../10-projects/project-04-performance-lab/e15-rocketmq-transaction/README.md) 对比表；选型见 [ADR-008](../../decisions/ADR-008-message-broker-selection.md)。
+
+遗留：RocketMQ 主从/多副本/性能/堆积/重试死信未验证；交易项目未接 RocketMQ（当前 Kafka 实现 MessageSink，可替换）。

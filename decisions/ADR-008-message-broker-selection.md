@@ -55,4 +55,17 @@ scope: project-01-trading-platform T-P3 真实 MQ 接入
 
 ## 状态
 
-accepted（2026-12-22，真实 Kafka 4.1.2 验证；RocketMQ 对比与事务消息未验证，后续如需要另开 ADR）。
+accepted（2026-12-22，真实 Kafka 4.1.2 验证）。
+
+## 追记：RocketMQ 事务消息对比（E15，2026-12-22）
+
+E15 在真实 RocketMQ 5.3.1 上验证了事务消息（半消息/COMMIT/ROLLBACK/UNKNOWN 回查 checkLocalTransaction 均实测通过），对比结论：
+
+| 维度 | RocketMQ 5.3.1（E15 实测） | Kafka 4.1.2（ADR-008/E13 实测） |
+|---|---|---|
+| 事务消息 | 原生内置（半消息 + 回查） | 无内置「消息事务+回查」，用 Outbox + 幂等消费替代（ADR-004/008） |
+| 半消息不可见 | 已验证（ROLLBACK 后消费端收不到） | 无半消息语义 |
+| 回查 | 实测 checkCount=1（COMMIT/ROLLBACK 均触发回查） | 无；靠 Outbox 重试/死信 |
+| 副本/容量 | 未验证（单机 ASYNC_MASTER） | E13 验证 rf=3 宕机/ISR/恢复 |
+
+**决策不变**：交易项目继续用 Outbox + 幂等消费（Kafka）作为主方案，不改为 RocketMQ 事务消息（需额外引入 NameServer/Broker 运维，且 Outbox 已满足最终一致 + 可测试）。RocketMQ 事务消息作为对比知识保留（E15）。

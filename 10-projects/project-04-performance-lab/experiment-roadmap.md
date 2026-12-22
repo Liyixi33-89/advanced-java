@@ -1,4 +1,4 @@
-# 性能实验室实验路线（E01～E14）
+# 性能实验室实验路线（E01～E15）
 
 > 每个实验必须按 **预测 → 实现 → 测试 → 观测 → 结果 → 复盘** 闭环，不能把简单 Demo 的执行时间当作生产压测数据。
 > 2026-12-18 状态：E01～E12 均已在本地真实运行并通过行为断言；2026-12-22 新增 E13（Kafka 多副本与 broker 宕机演练）PASS。资产 PASS，个人能力待评审。依赖集群的实验（E08 MySQL、E09 Redis、E10/E13 Kafka）使用本机真实服务/临时实例，边界见各自 verification.md。
@@ -19,10 +19,12 @@
 | E12 | 压力测试 | 成功吞吐、P50/P95/P99、错误率 | PASS（单机微基准） | [e12-load-testing](e12-load-testing/README.md) / [报告](e12-load-testing/verification.md) |
 | E13 | Kafka 多副本与 broker 宕机 | rf=3、ISR 收缩/leader 切换、acks=all 仍写、消息不丢、重启恢复 | PASS（3 节点 KRaft 单机 3 进程） | [e13-kafka-replicas](e13-kafka-replicas/README.md) / [报告](e13-kafka-replicas/verification.md) |
 | E14 | 多节点 etcd 分区演练 | quorum 语义：3/3 可写、2/3 仍可写、1/3 不可写、恢复后恢复 | PASS（3 节点 etcd v3.5.17） | [e14-etcd-quorum](e14-etcd-quorum/README.md) / [报告](e14-etcd-quorum/verification.md) |
+| E15 | RocketMQ 事务消息 | 半消息/COMMIT/ROLLBACK/UNKNOWN 回查 | PASS（RocketMQ 5.3.1 单机 NameServer+Broker） | [e15-rocketmq-transaction](e15-rocketmq-transaction/README.md) / [报告](e15-rocketmq-transaction/verification.md) |
 
 统一验证入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e02-e12.ps1`（E10 需要 Kafka 9092，E08 需要 MySQL 13306，E09 需要 Redis 6379；依赖缺失标记 BLOCKED）。
 E13 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e13-kafka-replicas.ps1`（脚本自启 3 节点 KRaft，不依赖 9092）。
 E14 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e14-etcd-quorum.ps1`（脚本自启 3 节点 etcd，不依赖 2379）。
+E15 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e15-rocketmq.ps1`（脚本自启 NameServer/Broker，依赖 m2 的 rocketmq 5.3.1 与 `.session_tmps/rocketmq/cp.txt`）。
 
 ## 统一实验契约
 
