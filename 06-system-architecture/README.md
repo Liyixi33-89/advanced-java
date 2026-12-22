@@ -26,8 +26,8 @@
 | 主题 | 状态 |
 |---|---|
 | architecture-fundamentals / [ddd](ddd/ddd-bounded-context-aggregate.md) / domain-modeling | draft/planned |
-| modular-monolith / microservices | planned |
-| event-driven / cqrs | planned |
+| [modular-monolith](modular-monolith/modular-monolith-boundaries.md) / [microservices](microservices/microservices-split-tradeoffs.md) | draft |
+| [event-driven](event-driven/event-driven-architecture.md) / [cqrs](cqrs/cqrs-read-write-model.md) | draft |
 | architecture-evolution / technical-decision | planned |
 
 ## 本模块 Gate
