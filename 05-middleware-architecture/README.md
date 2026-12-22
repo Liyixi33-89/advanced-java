@@ -24,9 +24,9 @@
 | 主题 | 状态 |
 |---|---|
 | [rocketmq](rocketmq/rocketmq-storage-delivery.md) / [kafka](kafka/kafka-mechanics.md) | draft |
-| elasticsearch planned / [gateway](gateway/gateway-architecture.md) | draft/planned |
+| [elasticsearch](elasticsearch/elasticsearch-index-query.md) / [gateway](gateway/gateway-architecture.md) | draft |
 | [nacos](nacos/nacos-config-listener.md) / [sentinel](sentinel/sentinel-flow-degrade.md) | draft |
-| middleware-selection | planned |
+| [middleware-selection](middleware-selection/middleware-selection-framework.md) | draft |
 
 ## 本模块 Gate
 

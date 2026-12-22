@@ -26,7 +26,7 @@
 | 主题 | 状态 |
 |---|---|
 | [high-availability-design](high-availability-design/high-availability-design-redundancy.md) / [fault-isolation](fault-isolation/fault-isolation-bulkhead.md) | draft |
-| [rate-limiting](rate-limiting/circuit-breaker-degrade.md) / [circuit-breaking](circuit-breaking/circuit-breaking-state-machine.md) / graceful-degradation | draft |
+| [rate-limiting](rate-limiting/circuit-breaker-degrade.md) / [circuit-breaking](circuit-breaking/circuit-breaking-state-machine.md) / [graceful-degradation](graceful-degradation/graceful-degradation-design.md) | draft |
 | [observability](observability/observability-metrics-logs-traces.md) / [slo-sla-error-budget](slo-sla-error-budget/slo-sla-error-budget-basics.md) | draft |
 | [disaster-recovery](disaster-recovery/disaster-recovery-rpo-rto.md) / [chaos-engineering](chaos-engineering/chaos-engineering-practice.md) | draft |
 
