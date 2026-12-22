@@ -27,7 +27,7 @@
 |---|---|
 | [Outbox 与事务消息](distributed-transaction/outbox-transaction-messages.md) / [CAP、PACELC](consistency-model/cap-pacelc-consistency.md) | draft |
 | [分布式锁与 Fencing](distributed-lock/distributed-lock-fencing.md) / [Leader 选举与租约](distributed-coordination/leader-election-lease.md) | draft |
-| distributed-id / [幂等键与去重](idempotency/idempotency-key-dedupe.md) | draft/planned |
+| [分布式 ID](distributed-id/distributed-id-generation.md) / [幂等键与去重](idempotency/idempotency-key-dedupe.md) | draft |
 | [消息可靠性](message-reliability/message-reliability-idempotent-consume.md) / [服务治理](service-governance/service-governance-basics.md) / [超时重试与恢复](fault-tolerance/timeout-retry-fault-recovery.md) | draft |
 
 ## 本模块 Gate

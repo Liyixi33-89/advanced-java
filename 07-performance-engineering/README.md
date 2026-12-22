@@ -25,9 +25,9 @@
 
 | 主题 | 状态 |
 |---|---|
-| performance-methodology / profiling | planned |
-| load-testing / [capacity-planning](capacity-planning/capacity-planning-basics.md) | draft（E12 微基准） |
-| gc-tuning / sql-optimization / cache-optimization | planned |
+| performance-methodology planned / [profiling](profiling/profiling-jfr-heap.md) | draft/experimental |
+| [load-testing](load-testing/load-testing-methodology.md) / [capacity-planning](capacity-planning/capacity-planning-basics.md) | experimental/draft（E12 微基准） |
+| gc-tuning planned / [sql-optimization](sql-optimization/sql-optimization-explain.md)（E08）/ [cache-optimization](cache-optimization/cache-optimization-design.md) | draft/experimental |
 | bottleneck-analysis | planned |
 
 ## 本模块 Gate
