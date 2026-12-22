@@ -14,6 +14,8 @@
 | [ADR-005](ADR-005-project-modular-monolith.md) | 交易项目先采用模块化单体 | accepted | T-P1 已按 domain/application/interfaces 落地 |
 | [ADR-006](ADR-006-project-tech-stack.md) | 项目实现技术栈基线 | accepted | Spring Boot 3.2.5 / JDK 21 / MySQL 8.0.45 / JUnit 5.10.2，已真实测试 |
 | [ADR-007](ADR-007-scheduler-coordination.md) | 调度项目协调服务与租约选型 | accepted | etcd v3.5.17 Lease+Txn CAS 已真实验证；fenceToken=key mod_revision，fence_state 条件更新拒绝旧 token |
+| [ADR-008](ADR-008-message-broker-selection.md) | 交易项目真实消息中间件选型 | accepted | Kafka 4.1.2 KRaft 单节点实测：KafkaMessageSink + KafkaEventConsumer，Outbox→Kafka→幂等消费通过 |
+| [ADR-009](ADR-009-rate-limit-strategy.md) | 交易项目限流实现策略 | accepted | 本地令牌桶 + Redis Lua 固定窗口集中式限流（不可达降级本地） |
 
 ## 规则
 

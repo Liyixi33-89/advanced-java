@@ -16,3 +16,27 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+
+trading:
+  mq:
+    enabled: ${MQ_ENABLED:false}
+    consumer-enabled: ${MQ_CONSUMER_ENABLED:false}
+    bootstrap-servers: ${MQ_BOOTSTRAP:127.0.0.1:9092}
+    topic: ${MQ_TOPIC:trading-events}
+    group-id: ${MQ_GROUP_ID:trading-consumer-group}
+    ack-timeout-ms: ${MQ_ACK_TIMEOUT_MS:3000}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    order-permits-per-second: ${ORDER_RATE_LIMIT:200}
+    redis-enabled: ${RATE_LIMIT_REDIS_ENABLED:false}
+    redis-host: ${REDIS_HOST:127.0.0.1}
+    redis-port: ${REDIS_PORT:6379}

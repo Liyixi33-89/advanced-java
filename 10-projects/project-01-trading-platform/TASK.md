@@ -35,11 +35,15 @@
 - [ ] 真实 MQ 接入（RocketMQ/Kafka）与事务消息对比（需新 ADR）
 - [ ] 定时任务真实调度验证（`OutboxMaintenanceJob` 默认关闭）
 
-## T-P3（未开始）
+## T-P3（大部分完成，见 [verification.md](verification.md)）
 
-- [ ] 压测脚本与报告（含硬件/负载/吞吐/P99/拒绝率）
-- [ ] 限流/熔断/降级演练
-- [ ] 可观测性（指标/日志/traceId）
+- [x] 压测脚本与报告（本机真实 HTTP+MySQL 微基准，见 [BENCHMARK.md](BENCHMARK.md)）
+- [x] 限流（本地令牌桶 + Redis 集中式固定窗口）、熔断（三态状态机）、降级开关
+- [x] 可观测性（内存计数 + Micrometer 桥接 + `/actuator/metrics` + traceId）
+- [x] 真实 MQ 接入：Kafka 4.1.2 KRaft（ADR-008）
+- [ ] RocketMQ 对比/事务消息验证未做（如需要另开 ADR）
+- [ ] 独立压测机/长时间稳定性/多实例压测未做
+- [ ] 降级开关生产接入配置中心（当前内存开关）
 
 ## T-P4（未开始）
 

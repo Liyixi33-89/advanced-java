@@ -85,9 +85,33 @@ BUILD SUCCESS
 BENCH orderCreate threads=16 requests=200 success=200 failed=0 errorRate=0.00% elapsedMs=1496 qps=133.7 P50=63ms P95=752ms P99=752ms cpu=16 java=21.0.12.1
 ```
 
+## T-P3 第二轮：真实 MQ / 集中式限流 / 降级开关 / Micrometer（2026-12-22 新增）
+
+- **真实 MQ（Kafka 4.1.2 KRaft，127.0.0.1:9092）**：`KafkaMessageSink`（生产者，acks=all + 幂等 + 同步 ack，失败返回 false 交 Outbox 重试）与 `KafkaEventConsumer`（消费者，手动提交 offset + 幂等消费）；`trading.mq.enabled=true`/`consumer-enabled=true` 启用，默认关闭（走日志实现）。选型见 [ADR-008](../../decisions/ADR-008-message-broker-selection.md)。
+- **Redis 集中式限流**：`RedisRateLimiter`（Redis + Lua 固定窗口 `INCR/EXPIRE`，键 `rl:{name}:{epochSecond}`），`trading.rate-limit.redis-enabled=true` 启用；Redis 不可达降级本地令牌桶；`OrderGuard.check` 优先 Redis 配额。见 [ADR-009](../../decisions/ADR-009-rate-limit-strategy.md)。
+- **降级开关**：`DegradeSwitch` + `POST /api/degrade` / `GET /api/degrade`；`/api/products/degraded` 演示非核心接口降级返回空列表。
+- **Micrometer/Actuator**：`MetricsRegistry` 桥接 Spring Boot 自动配置的 `MeterRegistry`（`Counter` + `trading.latency` Timer 含 P50/P95/P99）；`management.endpoints.web.exposure.include=health,info,metrics`；`/api/metrics` 仍保留内存快照。
+
+## T-P3 第二轮测试结果
+
+```text
+Tests run: 3  -- OrderStatusTest
+Tests run: 3  -- TradingGuardHttpTest
+Tests run: 11 -- TradingGuardTest
+Tests run: 8  -- TradingMqAndLimitTest（Kafka 真实投递/消费、Redis 集中式限流共享配额与降级、降级开关、Micrometer 桥接）
+Tests run: 8  -- TradingOutboxFaultTest
+Tests run: 8  -- TradingServiceIntegrationTest
+Tests run: 1  -- OrderLoadBenchTest（-Dbench=true 才运行，默认跳过）
+Tests run: 42, Failures: 0, Errors: 0, Skipped: 1
+BUILD SUCCESS
+```
+
+新增测试覆盖点：真实 Kafka produce 后由 `KafkaConsumer` 消费到事件（eventId/eventType/aggregateId）；Outbox 投递 Kafka 后消费幂等；Redis 同一秒 3 次放行第 4 次拒绝、第二个限流实例共享配额被拒；Redis 不可达降级本地并生效；`OrderGuard` Redis 配额 2/s 时 5 次放行 ≤2；降级开关切换；Micrometer `order.created` 计数与 `trading.latency` Timer 注册。
+
 ## 局限与未完成
 
-- 真实 MQ 未接入：`MessageSink` 当前为日志实现；事务消息对比未做（ADR-004 已接受 Outbox，真实 MQ 接入需另开 ADR）。
+- 真实 MQ 仅 Kafka（RocketMQ 对比未验证）；单节点 KRaft 无副本，未验证 broker 宕机/多副本；`KafkaEventConsumer` 未在 Spring 上下文端到端跑过（用例直接验证 KafkaMessageSink/消费者逻辑，消费端独立启动需 `trading.mq.consumer-enabled=true`）。
+- Redis 限流为固定窗口（边界突刺未测），未做滑动窗口/集群限流。
 - 限流/熔断为单实例内存实现，多实例精确限流/集群熔断未实现；降级开关未实现。
 - 可观测性为内存计数器，未接 Micrometer/Prometheus、无持久化与告警。
 - 压测为本机微基准（同机回环、200 请求），不是生产容量结论。

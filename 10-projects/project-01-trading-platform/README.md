@@ -1,6 +1,6 @@
 # 项目一：高并发电商交易系统
 
-> 状态：**T-P0/T-P1/T-P2/T-P3（限流熔断/指标/本机压测）已完成并通过真实 MySQL 测试（33 项）**。不得把本机微基准当生产系统。
+> 状态：**T-P0～T-P3 已完成并通过真实 MySQL 测试（42 项，含真实 Kafka 4.1.2 与 Redis 限流验证）**。不得把本机微基准当生产系统。
 
 ## 产物索引
 
@@ -10,13 +10,13 @@
 | 架构 | [ARCH.md](ARCH.md) | 模块化单体 |
 | 数据库 | [DB.md](DB.md) + `src/main/resources/db/schema.sql` | T-P1/T-P2 表已建 |
 | API | [API.md](API.md) + `interfaces/` | T-P1 最小接口已实现 |
-| ADR | [ADR-004](../../decisions/ADR-004-transaction-consistency.md)、[ADR-005](../../decisions/ADR-005-project-modular-monolith.md)、[ADR-006](../../decisions/ADR-006-project-tech-stack.md) | 均已 accepted |
+| ADR | [ADR-004](../../decisions/ADR-004-transaction-consistency.md)、[ADR-005](../../decisions/ADR-005-project-modular-monolith.md)、[ADR-006](../../decisions/ADR-006-project-tech-stack.md)、[ADR-008](../../decisions/ADR-008-message-broker-selection.md)、[ADR-009](../../decisions/ADR-009-rate-limit-strategy.md) | 均已 accepted |
 | TASK | [TASK.md](TASK.md) | T-P0～T-P3 完成（真实 MQ/多实例未做） |
 | TEST | [TEST.md](TEST.md) + `src/test/` | 19 项 JUnit 通过（真实 MySQL 8.0.45） |
 | BENCHMARK | [BENCHMARK.md](BENCHMARK.md) | 计划，无压测数据 |
 | DEPLOY | [DEPLOY.md](DEPLOY.md) | 计划 |
 | RETRO | [RETRO.md](RETRO.md) | T-P0～T-P2 复盘 |
-| 验证 | [verification.md](verification.md) | 资产 PASS |
+| 验证 | [verification.md](verification.md) | 资产 PASS（含 Kafka/Redis 实测） |
 
 ## 代码结构
 

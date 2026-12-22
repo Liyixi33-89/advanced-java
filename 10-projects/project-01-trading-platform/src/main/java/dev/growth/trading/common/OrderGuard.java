@@ -11,21 +11,32 @@ import org.springframework.stereotype.Component;
 @Component
 public class OrderGuard {
     private final RateLimiter rateLimiter;
+    private final RedisRateLimiter redisRateLimiter;
     private final CircuitBreaker breaker;
     private final MetricsRegistry metrics;
     private final int permitsPerSecond;
 
-    public OrderGuard(RateLimiter rateLimiter, MetricsRegistry metrics,
+    @org.springframework.beans.factory.annotation.Autowired
+    public OrderGuard(RateLimiter rateLimiter, RedisRateLimiter redisRateLimiter, MetricsRegistry metrics,
                       @Value("${trading.rate-limit.order-permits-per-second:200}") int permitsPerSecond) {
         this.rateLimiter = rateLimiter;
+        this.redisRateLimiter = redisRateLimiter;
         this.metrics = metrics;
         this.permitsPerSecond = permitsPerSecond;
         this.breaker = new CircuitBreaker(20, 10, 0.5, 5_000, 5, 3);
     }
 
+    /** 测试/无 Spring 场景构造（仅本地限流）。 */
+    public OrderGuard(RateLimiter rateLimiter, MetricsRegistry metrics, int permitsPerSecond) {
+        this(rateLimiter, new RedisRateLimiter(false, "127.0.0.1", 6379, rateLimiter), metrics, permitsPerSecond);
+    }
+
     /** 调用前检查：返回 null 表示放行，否则返回拒绝原因。 */
     public String check() {
-        if (!rateLimiter.tryAcquire("order.create", permitsPerSecond)) {
+        boolean allowed = redisRateLimiter.isEnabled()
+                ? redisRateLimiter.tryAcquire("order.create", permitsPerSecond)
+                : rateLimiter.tryAcquire("order.create", permitsPerSecond);
+        if (!allowed) {
             metrics.inc("order.rate_limited");
             return "RATE_LIMITED";
         }
@@ -55,5 +66,10 @@ public class OrderGuard {
     public void reset() {
         breaker.reset();
         rateLimiter.reset();
+        redisRateLimiter.reset();
+    }
+
+    public boolean redisRateLimiterEnabled() {
+        return redisRateLimiter.isEnabled();
     }
 }

@@ -21,14 +21,17 @@ public class OrderController {
     private final SkuRepository skuRepository;
     private final OrderGuard orderGuard;
     private final MetricsRegistry metrics;
+    private final dev.growth.trading.common.DegradeSwitch degradeSwitch;
 
     public OrderController(OrderService orderService, OrderRepository orderRepository, SkuRepository skuRepository,
-                           OrderGuard orderGuard, MetricsRegistry metrics) {
+                           OrderGuard orderGuard, MetricsRegistry metrics,
+                           dev.growth.trading.common.DegradeSwitch degradeSwitch) {
         this.orderService = orderService;
         this.orderRepository = orderRepository;
         this.skuRepository = skuRepository;
         this.orderGuard = orderGuard;
         this.metrics = metrics;
+        this.degradeSwitch = degradeSwitch;
     }
 
     public record CreateOrderRequest(long userId, long skuId, int quantity, String requestId) { }
@@ -77,6 +80,38 @@ public class OrderController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("status", "UP");
         out.put("circuitBreaker", orderGuard.state().name());
+        return ApiResult.ok(out);
+    }
+
+    public record DegradeRequest(String name, Boolean degraded) { }
+
+    /** T-P3 降级开关：非核心读接口演示（商品列表降级返回空列表 + 提示）。 */
+    @PostMapping("/degrade")
+    public ApiResult<Map<String, Object>> setDegrade(@RequestBody DegradeRequest request) {
+        boolean value = request.degraded() != null && request.degraded();
+        degradeSwitch.set(request.name(), value);
+        return ApiResult.ok(Map.of("name", request.name(), "degraded", value));
+    }
+
+    @GetMapping("/degrade")
+    public ApiResult<Map<String, Boolean>> degradeStatus() {
+        return ApiResult.ok(degradeSwitch.snapshot());
+    }
+
+    /** 非核心接口示例：商品列表。降级开关打开时返回空列表（不访问 DB），保留核心下单链路。 */
+    @GetMapping("/products/degraded")
+    public ApiResult<Map<String, Object>> productsDegraded(@RequestParam(defaultValue = "0") long cursor,
+                                                          @RequestParam(defaultValue = "20") int size) {
+        if (degradeSwitch.isDegraded("product.list")) {
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("degraded", true);
+            out.put("items", List.of());
+            out.put("message", "非核心功能已降级");
+            return ApiResult.ok(out);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("degraded", false);
+        out.put("items", skuRepository.list(cursor, Math.min(Math.max(size, 1), 100)));
         return ApiResult.ok(out);
     }
 
