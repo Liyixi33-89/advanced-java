@@ -18,7 +18,7 @@
 
 ## 子主题
 
-- [cluster-architecture](cluster-architecture/README.md)
-- [cache-consistency](cache-consistency/README.md)
-- [hotkey-governance](hotkey-governance/README.md)
-- [memory-governance](memory-governance/README.md)
+- [cluster-architecture](cluster-architecture/README.md)（[Cluster 架构正文](cluster-architecture/redis-cluster-architecture.md)）
+- [cache-consistency](cache-consistency/README.md)（[缓存一致性正文](cache-consistency/cache-penetration-consistency.md)）
+- [hotkey-governance](hotkey-governance/README.md)（[热点 Key 正文](hotkey-governance/redis-hotkey-governance.md)）
+- [memory-governance](memory-governance/README.md)（[内存治理正文](memory-governance/redis-memory-governance.md)）

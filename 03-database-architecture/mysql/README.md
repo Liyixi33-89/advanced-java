@@ -23,4 +23,4 @@
 - [transaction-and-lock](transaction-and-lock/README.md)
 - [sharding](sharding/README.md)
 - [replication](replication/README.md)
-- [performance-governance](performance-governance/README.md)
+- [performance-governance](performance-governance/README.md)（[性能治理正文](performance-governance/mysql-performance-governance.md)）

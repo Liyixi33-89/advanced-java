@@ -34,7 +34,7 @@
 | juc | draft | [AQS](juc/aqs-shared-lock.md)、[CompletableFuture](juc/completablefuture-async.md) |
 | thread-pool | 试点中 | [ThreadPoolExecutor](thread-pool/thread-pool-executor.md)、[拒绝策略](thread-pool/threadpool-rejection-policy.md) |
 | virtual-threads | experimentally-verified | [虚拟线程 vs 平台线程](virtual-threads/virtual-threads-vs-platform.md)（E07） |
-| performance-analysis | planned | 见下方目录入口；正文待学习 |
+| performance-analysis | draft | [Java 性能分析](performance-analysis/performance-analysis-java.md) |
 | source-code-analysis | draft | [源码阅读方法](source-code-analysis/source-code-reading-method.md) |
 
 ## 本模块 Gate
