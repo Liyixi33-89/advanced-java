@@ -41,7 +41,10 @@
 - [x] 限流（本地令牌桶 + Redis 集中式固定窗口）、熔断（三态状态机）、降级开关
 - [x] 可观测性（内存计数 + Micrometer 桥接 + `/actuator/metrics` + traceId）
 - [x] 真实 MQ 接入：Kafka 4.1.2 KRaft（ADR-008）
+- [x] KafkaEventConsumer 端到端（Spring 上下文 + 真实 Kafka，消费幂等 + 畸形记录容错）
+- [x] Redis 限流滑动窗口（`redis-mode=sliding`，ZSet Lua；固定窗口保留）
 - [ ] RocketMQ 对比/事务消息验证未做（如需要另开 ADR）
+- [ ] Kafka 多副本/broker 宕机演练未做
 - [ ] 独立压测机/长时间稳定性/多实例压测未做
 - [ ] 降级开关生产接入配置中心（当前内存开关）
 

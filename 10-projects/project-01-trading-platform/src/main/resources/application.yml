@@ -38,5 +38,6 @@ trading:
     enabled: ${RATE_LIMIT_ENABLED:true}
     order-permits-per-second: ${ORDER_RATE_LIMIT:200}
     redis-enabled: ${RATE_LIMIT_REDIS_ENABLED:false}
+    redis-mode: ${RATE_LIMIT_REDIS_MODE:fixed}
     redis-host: ${REDIS_HOST:127.0.0.1}
     redis-port: ${REDIS_PORT:6379}

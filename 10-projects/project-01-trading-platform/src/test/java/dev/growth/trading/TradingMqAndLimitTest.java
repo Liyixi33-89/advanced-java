@@ -182,6 +182,102 @@ class TradingMqAndLimitTest {
     }
 
     @Test
+    void fixedWindowBoundaryBurstShowsDoubleQuotaAcrossSecondBoundary() throws Exception {
+        Assumptions.assumeTrue(redisAvailable(), "redis not reachable on 127.0.0.1:6379");
+        RateLimiter local = new RateLimiter(true, 100);
+        RedisRateLimiter limiter = new RedisRateLimiter(true, "127.0.0.1", 6379, local);
+        limiter.setMode("fixed");
+        try {
+            String name = "fw.burst." + UUID.randomUUID().toString().substring(0, 8);
+            int permits = 3;
+            // 等到某秒末（距离下一整秒约 120ms），此时本窗口配额未消耗
+            long targetBoundary = ((System.currentTimeMillis() / 1000) + 1) * 1000;
+            while (System.currentTimeMillis() < targetBoundary - 120) {
+                Thread.sleep(5);
+            }
+            int firstBatch = 0;
+            for (int i = 0; i < permits + 2; i++) {
+                if (limiter.tryAcquire(name, permits)) {
+                    firstBatch++;
+                }
+            }
+            // 跨过秒边界（进入下一秒），固定窗口使用新键 → 又可放行 permits 个
+            long nextBoundary = targetBoundary + 100;
+            while (System.currentTimeMillis() < nextBoundary) {
+                Thread.sleep(5);
+            }
+            int secondBatch = 0;
+            for (int i = 0; i < permits + 2; i++) {
+                if (limiter.tryAcquire(name, permits)) {
+                    secondBatch++;
+                }
+            }
+            assertTrue(firstBatch <= permits, "first batch within quota, got " + firstBatch);
+            assertTrue(firstBatch + secondBatch > permits,
+                    "fixed window allows double quota across boundary, total=" + (firstBatch + secondBatch));
+        } finally {
+            limiter.close();
+        }
+    }
+
+    @Test
+    void slidingWindowLimitsBurstWithinAnyOneSecondWindow() throws Exception {
+        Assumptions.assumeTrue(redisAvailable(), "redis not reachable on 127.0.0.1:6379");
+        RateLimiter local = new RateLimiter(true, 100);
+        RedisRateLimiter limiter = new RedisRateLimiter(true, "127.0.0.1", 6379, local);
+        limiter.setMode("sliding");
+        try {
+            String name = "sw.burst." + UUID.randomUUID().toString().substring(0, 8);
+            int permits = 3;
+            // 跨秒边界连续调用：滑动窗口按请求时间戳滑动，任意 1 秒内最多 permits
+            long targetBoundary = ((System.currentTimeMillis() / 1000) + 1) * 1000;
+            while (System.currentTimeMillis() < targetBoundary - 120) {
+                Thread.sleep(5);
+            }
+            int firstBatch = 0;
+            for (int i = 0; i < permits + 2; i++) {
+                if (limiter.tryAcquire(name, permits)) {
+                    firstBatch++;
+                }
+            }
+            long nextBoundary = targetBoundary + 100;
+            while (System.currentTimeMillis() < nextBoundary) {
+                Thread.sleep(5);
+            }
+            int secondBatch = 0;
+            for (int i = 0; i < permits + 2; i++) {
+                if (limiter.tryAcquire(name, permits)) {
+                    secondBatch++;
+                }
+            }
+            assertEquals(permits, firstBatch + secondBatch,
+                    "sliding window must not double quota across boundary, total=" + (firstBatch + secondBatch));
+        } finally {
+            limiter.close();
+        }
+    }
+
+    @Test
+    void slidingWindowRejectsWhenQuotaExhaustedWithinWindow() throws Exception {
+        Assumptions.assumeTrue(redisAvailable(), "redis not reachable on 127.0.0.1:6379");
+        RateLimiter local = new RateLimiter(true, 100);
+        RedisRateLimiter limiter = new RedisRateLimiter(true, "127.0.0.1", 6379, local);
+        limiter.setMode("sliding");
+        try {
+            String name = "sw.limit2." + UUID.randomUUID().toString().substring(0, 8);
+            int permits = 2;
+            assertTrue(limiter.tryAcquire(name, permits));
+            assertTrue(limiter.tryAcquire(name, permits));
+            assertFalse(limiter.tryAcquire(name, permits), "3rd within 1s window rejected");
+            // 等待超过 1 秒窗口后可再次放行
+            Thread.sleep(1100);
+            assertTrue(limiter.tryAcquire(name, permits), "after window passes, permit allowed again");
+        } finally {
+            limiter.close();
+        }
+    }
+
+    @Test
     void orderGuardUsesRedisQuotaWhenEnabled() {
         Assumptions.assumeTrue(redisAvailable(), "redis not reachable on 127.0.0.1:6379");
         RateLimiter local = new RateLimiter(true, 1000);

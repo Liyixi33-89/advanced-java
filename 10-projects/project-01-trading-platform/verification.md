@@ -108,10 +108,43 @@ BUILD SUCCESS
 
 新增测试覆盖点：真实 Kafka produce 后由 `KafkaConsumer` 消费到事件（eventId/eventType/aggregateId）；Outbox 投递 Kafka 后消费幂等；Redis 同一秒 3 次放行第 4 次拒绝、第二个限流实例共享配额被拒；Redis 不可达降级本地并生效；`OrderGuard` Redis 配额 2/s 时 5 次放行 ≤2；降级开关切换；Micrometer `order.created` 计数与 `trading.latency` Timer 注册。
 
+## T-P3 第三轮 P0（2026-12-22 新增）
+
+### KafkaEventConsumer 端到端（P0-1）
+
+- `trading.mq.consumer-enabled=true` 时 `@ConditionalOnProperty` 装配 `KafkaEventConsumer`；`LoggingMessageSink` 加 `@ConditionalOnProperty(havingValue=false, matchIfMissing=true)`，与 `KafkaMessageSink` 互斥（`trading.mq.enabled=true` 时不再有两个 MessageSink 冲突）。
+- `KafkaConsumerEndToEndTest`（Spring 上下文 + 真实 Kafka 9092，`trading.mq.enabled=true, consumer-enabled=true`）4 项：
+  1. 上下文装配断言：`KafkaEventConsumer` 存在、`MessageSink` 为 `KafkaMessageSink`；
+  2. 真实投递 `trading-events` → 消费线程写入 `order_notification` 且 `consumed_event` 有记录、`consumedCount>=1`；
+  3. 重复投递同一 `eventId` → 消费者计为 duplicate、**不产生第二条通知**（消费幂等）；
+  4. 畸形记录（非信封 JSON）被跳过且消费线程不崩，后续事件仍被消费。
+
+### Redis 滑动窗口限流（P0-2）
+
+- `RedisRateLimiter` 增加 `redis-mode=sliding`：ZSet 滑动窗口 Lua（`ZREMRANGEBYSCORE 0 now-window` + `ZCARD>=permits` 拒绝 + `ZADD now member` + `PEXPIRE`）；`redis-mode=fixed` 保持原固定窗口。
+- 配置 `trading.rate-limit.redis-mode=${RATE_LIMIT_REDIS_MODE:fixed}`。
+- `TradingMqAndLimitTest` 新增 2 项（共 11 项）：
+  - 固定窗口跨秒边界会双倍放行（firstBatch<=3、firstBatch+secondBatch>3）；
+  - 滑动窗口跨秒边界 1 秒内总放行恰为 3（不双倍），窗口过后再次放行。
+
+## 第三轮测试结果
+
+```text
+OrderStatusTest 3 | KafkaConsumerEndToEndTest 4 | OrderLoadBenchTest 1 skipped | TradingGuardHttpTest 3
+TradingGuardTest 11 | TradingMqAndLimitTest 11 | TradingOutboxFaultTest 8 | TradingServiceIntegrationTest 8
+Tests run: 49, Failures: 0, Errors: 0, Skipped: 1
+BUILD SUCCESS
+```
+
+### 过程发现的问题
+
+- **多 Spring 上下文的 Hikari 连接池耗尽 MySQL**：`application-test.yml` 的 `maximum-pool-size: 32`，新增的端到端测试上下文与原有 3 个上下文并发存在时超过 MySQL `max_connections=151` → 报 `Too many connections`。改为 8 后 49 项全部通过。
+
 ## 局限与未完成
 
-- 真实 MQ 仅 Kafka（RocketMQ 对比未验证）；单节点 KRaft 无副本，未验证 broker 宕机/多副本；`KafkaEventConsumer` 未在 Spring 上下文端到端跑过（用例直接验证 KafkaMessageSink/消费者逻辑，消费端独立启动需 `trading.mq.consumer-enabled=true`）。
-- Redis 限流为固定窗口（边界突刺未测），未做滑动窗口/集群限流。
+- 真实 MQ 仅 Kafka（RocketMQ 对比未验证）；单节点 KRaft 无副本，未验证 broker 宕机/多副本。
+- `KafkaEventConsumer` 的 `KafkaConsumer` 未做 rebalance 测试（单消费者）；
+- Redis 限流已支持固定窗口与 ZSet 滑动窗口；集群限流（多实例总配额集中协调/令牌服务）未做。
 - 限流/熔断为单实例内存实现，多实例精确限流/集群熔断未实现；降级开关未实现。
 - 可观测性为内存计数器，未接 Micrometer/Prometheus、无持久化与告警。
 - 压测为本机微基准（同机回环、200 请求），不是生产容量结论。

@@ -5,7 +5,7 @@ spring:
     password: ${TEST_DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
-      maximum-pool-size: 32
+      maximum-pool-size: 8
       connection-timeout: 5000
   sql:
     init:

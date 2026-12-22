@@ -37,7 +37,16 @@ scope: project-01-trading-platform T-P3 限流
 
 ## 优势/代价
 
-优势：多实例共享配额、原子计数、故障自动降级。代价：每请求一次 Redis 往返；固定窗口存在边界突刺（窗口内前 1ms 与后 1ms 可双倍）；未做滑动窗口。
+优势：多实例共享配额、原子计数、故障自动降级。代价：每请求一次 Redis 往返；固定窗口存在边界突刺（窗口内前 1ms 与后 1ms 可双倍放行）。
+
+## 追加：滑动窗口（2026-12-22）
+
+为消除固定窗口边界突刺，`RedisRateLimiter` 增加 `redis-mode=sliding`：ZSet 滑动窗口 Lua 脚本（`ZREMRANGEBYSCORE 0 now-windowMs` 清理过期成员 → `ZCARD >= permits` 拒绝 → `ZADD now member` → `PEXPIRE`）。键 `rl:sw:{name}`。
+
+实测对比（本机 Redis 3.0.504，每窗口 permits=3）：
+
+- 固定窗口：跨秒边界两批合计 > 3（双倍放行）；
+- 滑动窗口：跨秒边界任意 1 秒内总放行恰为 3；窗口过后恢复放行。
 
 ## 风险与回退
 
