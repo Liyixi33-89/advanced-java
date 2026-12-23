@@ -23,6 +23,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Map;
+import java.util.UUID;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -36,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(ConfigController.class)
 @Import(ConfigSecurity.class)
 class ConfigSecurityHttpTest {
-    private static final String TEST_PASSWORD = "http-test-only";
+    private static final String TEST_PASSWORD = UUID.randomUUID().toString();
     private static final String TEST_HASH = new BCryptPasswordEncoder().encode(TEST_PASSWORD);
 
     @DynamicPropertySource
