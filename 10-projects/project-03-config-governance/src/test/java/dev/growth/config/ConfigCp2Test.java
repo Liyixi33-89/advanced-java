@@ -42,7 +42,7 @@ class ConfigCp2Test {
                 "config_version", "config_item", "draft_item", "app", "tenant_member")) {
             jdbc.execute("DELETE FROM " + table);
         }
-        tenantGuard.revokeAll();
+        jdbc.update("INSERT INTO tenant_member(tenant, operator, role) VALUES (?,?,?)", "default", "op", "OWNER");
     }
 
     @Test
@@ -158,35 +158,15 @@ class ConfigCp2Test {
 
     @Test
     void tenantEnforcementBlocksUnauthorizedWrite() {
-        // 默认 enforce=false（见 application-test.yml）：未授权也可写
-        assertFalse(tenantGuard.isEnforce());
+        jdbc.update("INSERT INTO tenant_member(tenant, operator, role) VALUES (?,?,?)", "tenant-a", "admin", "ADMIN");
+        assertEquals("2003", assertThrows(BizException.class,
+                () -> tenantGuard.requireWrite("tenant-a", "alice")).code());
+        tenantGuard.grant("tenant-a", "admin", "alice", "OWNER");
         tenantGuard.requireWrite("tenant-a", "alice");
-
-        // 打开强制模式：未授权写被拒；授权 OWNER 后可写；ADMIN 可写任意租户
-        setEnforce(true);
-        try {
-            BizException ex = assertThrows(BizException.class, () -> tenantGuard.requireWrite("tenant-a", "alice"));
-            assertEquals("2003", ex.code());
-            tenantGuard.grant("tenant-a", "alice", "OWNER");
-            tenantGuard.requireWrite("tenant-a", "alice");
-            BizException crossTenant = assertThrows(BizException.class,
-                    () -> tenantGuard.requireWrite("tenant-b", "alice"));
-            assertEquals("2003", crossTenant.code());
-            tenantGuard.grant("tenant-a", "admin", "ADMIN");
-            tenantGuard.requireWrite("tenant-b", "admin");
-            assertEquals(2, tenantGuard.members("tenant-a").size());
-        } finally {
-            setEnforce(false);
-        }
-    }
-
-    private void setEnforce(boolean value) {
-        try {
-            java.lang.reflect.Field field = TenantGuard.class.getDeclaredField("enforce");
-            field.setAccessible(true);
-            field.set(tenantGuard, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        assertEquals("2003", assertThrows(BizException.class,
+                () -> tenantGuard.requireWrite("tenant-b", "admin")).code());
+        assertEquals("2003", assertThrows(BizException.class,
+                () -> tenantGuard.requireWrite("tenant-a", "Alice")).code());
+        assertEquals(2, tenantGuard.members("tenant-a", "alice").size());
     }
 }

@@ -10,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,17 +28,22 @@ public class BatchReleaseService {
     private final ConfigRepository repository;
     private final JdbcTemplate jdbc;
     private final GrayReleaseService grayReleaseService;
+    private final TenantGuard tenantGuard;
 
     public BatchReleaseService(ConfigRepository repository, JdbcTemplate jdbc,
-                               GrayReleaseService grayReleaseService) {
+                               GrayReleaseService grayReleaseService, TenantGuard tenantGuard) {
         this.repository = repository;
         this.jdbc = jdbc;
         this.grayReleaseService = grayReleaseService;
+        this.tenantGuard = tenantGuard;
     }
 
     /** 启动分批发布：创建一条 BATCH 记录，初始释放 0 批（0/total）。 */
     @Transactional
     public Map<String, Object> startBatch(long appId, long version, int batchTotal, String operator) {
+        Map<String, Object> app = jdbc.queryForList("SELECT tenant, env, app_name FROM app WHERE id = ?", appId)
+                .stream().findFirst().orElseThrow(() -> new BizException("2001", "应用不存在"));
+        tenantGuard.requireWrite((String) app.get("tenant"), operator);
         Map<String, Object> v = repository.findVersion(appId, version);
         if (v == null) {
             throw new BizException("2001", "目标版本不存在");
@@ -64,9 +68,8 @@ public class BatchReleaseService {
         }, keyHolder);
         Number key = keyHolder.getKey();
         long releaseId = key == null ? -1 : key.longValue();
-        repository.insertAudit("default", "prod", String.valueOf(appId), "BATCH_START",
-                "v" + version + " total=" + batchTotal, null, null,
-                operator == null ? "anonymous" : operator);
+        repository.insertAudit((String) app.get("tenant"), (String) app.get("env"),
+                (String) app.get("app_name"), "BATCH_START", "v" + version + " total=" + batchTotal, null, null, operator);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("releaseId", releaseId);
         out.put("batchTotal", batchTotal);
@@ -78,10 +81,7 @@ public class BatchReleaseService {
     /** 推进一批：releasedBuckets+1；返回推进后的状态。 */
     @Transactional
     public Map<String, Object> advanceBatch(long releaseId, String operator) {
-        Map<String, Object> row = findRelease(releaseId);
-        if (row == null) {
-            throw new BizException("2001", "分批发布记录不存在");
-        }
+        Map<String, Object> row = requireWritableBatch(releaseId, operator);
         if (!"RELEASING".equals(String.valueOf(row.get("status")))) {
             throw new BizException("2002", "分批发布已结束: " + row.get("status"));
         }
@@ -104,9 +104,9 @@ public class BatchReleaseService {
         if (next >= total) {
             jdbc.update("UPDATE release_record SET status = 'SUCCESS' WHERE id = ?", releaseId);
         }
-        repository.insertAudit("default", "prod", String.valueOf(row.get("app_id")), "BATCH_ADVANCE",
-                "release=" + releaseId + " " + next + "/" + total, null, null,
-                operator == null ? "anonymous" : operator);
+        repository.insertAudit((String) row.get("tenant"), (String) row.get("env"),
+                (String) row.get("app_name"), "BATCH_ADVANCE",
+                "release=" + releaseId + " " + next + "/" + total, null, null, operator);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("releaseId", releaseId);
         out.put("released", next);
@@ -118,18 +118,15 @@ public class BatchReleaseService {
     /** 失败中止：标记 FAILED 并自动回滚到最新生效版本（关闭所有 RELEASING 记录）。 */
     @Transactional
     public Map<String, Object> abortBatch(long releaseId, String reason, String operator) {
-        Map<String, Object> row = findRelease(releaseId);
-        if (row == null) {
-            throw new BizException("2001", "分批发布记录不存在");
-        }
+        Map<String, Object> row = requireWritableBatch(releaseId, operator);
         long appId = ((Number) row.get("app_id")).longValue();
         // 先关闭所有 RELEASING（含自己）再标 FAILED，确保有记录可回滚
         int rolledBack = grayReleaseService.closeGray(appId);
         jdbc.update("UPDATE release_record SET status = 'FAILED' WHERE id = ? AND status IN ('RELEASING','AUTO_ROLLBACK')",
                 releaseId);
-        repository.insertAudit("default", "prod", String.valueOf(appId), "BATCH_ABORT",
-                "release=" + releaseId + " reason=" + (reason == null ? "" : reason), null, null,
-                operator == null ? "anonymous" : operator);
+        repository.insertAudit((String) row.get("tenant"), (String) row.get("env"),
+                (String) row.get("app_name"), "BATCH_ABORT",
+                "release=" + releaseId + " reason=" + (reason == null ? "" : reason), null, null, operator);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("releaseId", releaseId);
         out.put("status", "FAILED");
@@ -179,11 +176,14 @@ public class BatchReleaseService {
                 "WHERE app_id = ? ORDER BY id DESC", appId);
     }
 
-    private Map<String, Object> findRelease(long releaseId) {
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT id, app_id, version_id, batch_no, target_type, target_value, status FROM release_record WHERE id = ?",
-                releaseId);
-        return rows.isEmpty() ? null : rows.get(0);
+    private Map<String, Object> requireWritableBatch(long releaseId, String actor) {
+        Map<String, Object> row = jdbc.queryForList(
+                "SELECT rr.app_id, rr.target_value, rr.status, a.tenant, a.env, a.app_name FROM release_record rr " +
+                        "JOIN app a ON a.id = rr.app_id WHERE rr.id = ? AND rr.target_type = ?",
+                releaseId, TARGET_TYPE).stream().findFirst()
+                .orElseThrow(() -> new BizException("2001", "分批发布记录不存在"));
+        tenantGuard.requireWrite((String) row.get("tenant"), actor);
+        return row;
     }
 
     /** 解析 "released/total" 进度字符串，非法时返回 {0,0}。 */

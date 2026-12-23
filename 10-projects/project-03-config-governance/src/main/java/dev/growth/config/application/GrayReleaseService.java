@@ -68,7 +68,8 @@ public class GrayReleaseService {
             return ps;
         }, keyHolder);
         Number key = keyHolder.getKey();
-        repository.insertAudit("default", "prod", String.valueOf(appId), "GRAY_RELEASE",
+        Map<String, Object> app = jdbc.queryForMap("SELECT tenant, env, app_name FROM app WHERE id = ?", appId);
+        repository.insertAudit((String) app.get("tenant"), (String) app.get("env"), (String) app.get("app_name"), "GRAY_RELEASE",
                 "v" + version + ":" + type + ":" + targetValue, null, null,
                 operator == null ? "anonymous" : operator);
         return key == null ? -1 : key.longValue();

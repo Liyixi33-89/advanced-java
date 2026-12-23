@@ -16,6 +16,7 @@
 | [ADR-007](ADR-007-scheduler-coordination.md) | 调度项目协调服务与租约选型 | accepted | etcd v3.5.17 Lease+Txn CAS 已真实验证；fenceToken=key mod_revision，fence_state 条件更新拒绝旧 token |
 | [ADR-008](ADR-008-message-broker-selection.md) | 交易项目真实消息中间件选型 | accepted | Kafka 4.1.2 KRaft 单节点实测：KafkaMessageSink + KafkaEventConsumer，Outbox→Kafka→幂等消费通过 |
 | [ADR-009](ADR-009-rate-limit-strategy.md) | 交易项目限流实现策略 | accepted | 本地令牌桶 + Redis Lua 固定窗口集中式限流（不可达降级本地） |
+| [ADR-010](ADR-010-config-tenant-access.md) | 配置中心 HTTP 身份与租户授权 | proposed | 默认要求认证，按真实资源租户授权；生产身份服务未选定 |
 
 ## 规则
 

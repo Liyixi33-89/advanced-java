@@ -1,6 +1,6 @@
 # 项目三：统一配置中心与服务治理平台
 
-> 状态：**C-P1 已实现并通过真实 MySQL 测试（15 项）**；C-P2+ 未实现。见 [verification.md](verification.md)。
+> 状态：**C-P1 有历史验证，C-P2 已验证 HTTP 认证和租户资源授权**；发布并发、客户端认证联调和追赶未闭环。C-P3 尚无验证。见 [verification.md](verification.md)。
 
 ## C-P0 产物索引
 
@@ -8,11 +8,13 @@
 |---|---|---|
 | PRD | [PRD.md](PRD.md) | draft |
 | 架构 | [ARCH.md](ARCH.md) | draft |
-| 数据库 | [DB.md](DB.md) | draft（DDL 未执行） |
+| 数据库 | [DB.md](DB.md) | 设计稿；实现版 DDL 已用于历史 MySQL 验证 |
 | API | [API.md](API.md) | draft |
-| TASK | [TASK.md](TASK.md) | C-P1 部分完成（C-P2+ 未开始） |
-| 验证 | [verification.md](verification.md) | C-P1 资产 PASS |
-| ADR | 复用 [ADR-006](../../decisions/ADR-006-project-tech-stack.md)（待 C-P1 评审）；Redis 版本待选型 | — |
+| TASK | [TASK.md](TASK.md) | C-P1/C-P2 实装与待补项 |
+| 验证 | [verification.md](verification.md) | 区分历史证据与当前本地全量回归 |
+| ADR | [ADR-006](../../decisions/ADR-006-project-tech-stack.md)、[ADR-010](../../decisions/ADR-010-config-tenant-access.md) | 认证和租户授权方案待评审；Redis 版本待选型 |
+
+配置接口不再接受匿名拉取或写入；账号、首位租户 OWNER 与 POST 令牌配置见 [API.md](API.md)。旧交易配置拉取客户端本轮未迁移，接入前必须补齐认证。
 
 ## 考察重点
 

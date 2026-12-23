@@ -5,6 +5,8 @@ import dev.growth.config.common.ConfigEventBus;
 import dev.growth.config.domain.ConfigRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -76,7 +78,7 @@ public class ConfigService {
         }
         repository.insertAudit(tenant, env, appName, "PUBLISH", "v" + version, null,
                 String.valueOf(drafts.size()), op);
-        eventBus.publish(appId);
+        notifyAfterCommit(appId);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("version", version);
         out.put("publishedKeys", drafts.size());
@@ -108,11 +110,20 @@ public class ConfigService {
         repository.publishVersion(versionId);
         repository.insertAudit(tenant, env, appName, "ROLLBACK", "v" + newVersion + "<-v" + targetVersion,
                 null, null, op);
-        eventBus.publish(appId);
+        notifyAfterCommit(appId);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("version", newVersion);
         out.put("rolledBackFrom", targetVersion);
         return out;
+    }
+
+    private void notifyAfterCommit(long appId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                eventBus.publish(appId);
+            }
+        });
     }
 
     private void writeSnapshot(long versionId, long appId) {

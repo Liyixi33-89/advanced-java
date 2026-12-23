@@ -47,9 +47,14 @@ public class ConfigRepository {
 
     public Map<String, Object> findApp(String tenant, String env, String appName, String namespace) {
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT id, tenant, env, app_name, namespace FROM app WHERE tenant=? AND env=? AND app_name=? AND namespace=?",
-                tenant, env, appName, namespace);
+                "SELECT id, tenant, env, app_name, namespace FROM app WHERE tenant=? AND env=? AND app_name=? AND namespace=? " +
+                        "AND CAST(tenant AS BINARY) = CAST(? AS BINARY)", tenant, env, appName, namespace, tenant);
         return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    public String findAppTenant(long appId) {
+        return jdbc.queryForList("SELECT tenant FROM app WHERE id = ?", String.class, appId)
+                .stream().findFirst().orElse(null);
     }
 
     /** 环境隔离：按 app_id 查配置（不同 env 的 app_id 不匹配，天然隔离）。 */

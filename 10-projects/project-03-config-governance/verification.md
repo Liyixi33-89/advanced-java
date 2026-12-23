@@ -1,6 +1,6 @@
 # 项目三 C-P0/C-P1 验证报告
 
-> 状态：**C-P1 资产 PASS**（真实 MySQL 8.0.45 测试通过）；个人能力待评审。不代表生产可用性验证。
+> 状态：**C-P1/C-P2 部分能力有历史验证**（真实 MySQL 8.0.45）；不代表当前提交回归、阶段 Gate 完成或生产可用性。个人能力待评审。
 
 ## 环境
 
@@ -21,7 +21,7 @@ mvn -o -B -f 10-projects/project-03-config-governance/pom.xml test
 
 - `ConfigService`：`saveDraft`（草稿表 `draft_item`，不生效）→ `publish`（写生效表 `config_item` + 不可变快照 `config_snapshot` + 版本单调递增）→ `versions`/`diff`（added/removed/changed）→ `rollback`（以历史快照创建新版本，历史版本不可变）→ `pull`（全量+md5）→ `changedKeys`（md5 比较）→ `audit`（只追加 `audit_log`）。
 - `LongPollingService`：按 `appId` 订阅 `ConfigEventBus`，挂起 `CompletableFuture`；发布后立即唤醒；注册监听前后各查一次变更（double-check 防丢失）；超时返回空 `changedKeys`。
-- `ConfigEventBus`：单实例内存事件总线；多实例可替换为 Redis Pub/Sub（未实现真实 Redis 广播）。
+- `ConfigEventBus`：本地通知与 Redis Pub/Sub；断线后可靠追赶仍待端到端验证。
 - `ClientSnapshot`：拉取远端 → 原子写本地快照（tmp + move）；远端不可用时刷新失败不覆盖快照；新实例 `loadSnapshot()` 从本地快照启动。
 - 环境/命名空间隔离：所有查询按 `app_id`（tenant+env+appName+namespace），不同 env 的 app_id 不同，天然隔离。
 - Controller：`POST /api/configs`、`POST /api/configs/publish`、`GET /api/configs/versions`、`GET /api/configs/diff`、`POST /api/configs/rollback`、`POST /api/configs/listener`、`GET /api/configs/pull`。
@@ -55,7 +55,7 @@ BUILD SUCCESS
 
 - **分批发布** `BatchReleaseService`：`target_type=BATCH`，`target_value=released/total`；客户端按 `clientId` 稳定分桶，`bucket < released` 才命中目标版本；`advanceBatch` 推进、`abortBatch` 标 FAILED 并自动关闭回滚；接口 `POST /api/configs/batch`、`/{releaseId}/advance`、`/{releaseId}/abort`、`GET /batch/releases`。`pull` 优先按灰度（IP/TAG/RATIO）→ 分批命中。
 - **客户端实例上报与生效验证** `ClientInstanceService`：`POST /api/configs/clients/report`、`GET /api/configs/clients/verify?targetVersion=`（版本分布/滞后客户端/是否全部生效）、`GET /api/configs/clients`。
-- **最小多租户权限** `TenantGuard`：`tenant_member(tenant, operator, role)`，`config.tenant.enforce`（默认 false 兼容既有测试）打开后写操作要求 OWNER/ADMIN（ADMIN 可跨租户），未授权返回 2003；`POST/GET /api/configs/tenants/members`。
+- **历史成员检查原型（已替换）** `TenantGuard`：当时 `config.tenant.enforce` 默认关闭；开启时只检查分批写请求中的 `operator`，不等于认证。当前行为见下文回归。
 - schema 增加 `tenant_member` 表。
 
 ## C-P2 测试结果
@@ -69,9 +69,16 @@ Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
+## 当前回归：HTTP 认证与租户授权（2026-12-23）
+
+- `mvn -o -B -f 10-projects/project-03-config-governance/pom.xml verify`：**PASS，30 项，0 失败、0 错误、0 跳过**（JDK 21、独立 loopback MySQL 8.0.45、本机 Redis）；`tools/check_ci_test_reports.py` 对本轮 Surefire XML 检查通过。GitHub Actions 尚未执行。
+- `ConfigSecurityHttpTest` 使用真实 Basic、BCrypt 和 CSRF 过滤器；验证匿名和错误凭据被拒、缺 CSRF 被拒、CSRF 会话不能代替认证、旧 `operator` 不决定当前身份。该测试不依赖数据库。
+- `ConfigHttpTest` / `ConfigCp2Test` 验证真实 MySQL 中的成员授权、操作人记录、读写权限、数字 `appId` 的归属、跨租户拒绝和非 `BATCH` 记录不受分批接口修改；被拒后的发布状态不变。
+- 首次全量运行暴露发布通知早于数据库提交：监听线程可能唤醒却读到旧配置。发布和回滚通知已移到提交之后，重跑全量通过；不代表跨实例丢通知可恢复。
+
 ## 局限（未做）
 
-- 跨实例广播未用真实 Redis（`ConfigEventBus` 为内存实现）；`release_record` 灰度/分批发布与自动回滚未实现。
-- 长轮询为 `CompletableFuture.get` 阻塞当前请求线程（未用 Servlet `AsyncContext`），高并发长连接会占线程——已在代码注释与文档标注。
-- 审计只追加未做防篡改哈希链；多租户仅逻辑隔离（按 tenant 字段）未做权限校验。
-- 无指标/压测；`client_instance` 上报未实现。
+- 有 Redis Pub/Sub 与 `DeferredResult` HTTP 长轮询；未验证跨实例丢通知后版本追赶、断线清理及高并发容量。
+- 有灰度、分批及手动中止，未验证并发推进与基于健康信号的自动回滚。
+- HTTP 身份与资源归属已验证；审计全面覆盖、只追加约束、生产身份服务和客户端认证联调仍待完成。
+- 有客户端上报及版本分布，离线与滞后判定、指标和压测仍待验证。
