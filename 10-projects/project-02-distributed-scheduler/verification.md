@@ -4,7 +4,8 @@
 
 ## 当前 CI 基线的本地回归（2026-12-23）
 
-- 在 JDK 21、隔离 MySQL 8.0.45 和单节点 etcd v3.5.17 上执行 `mvn -o -B verify`：**21 项通过，0 失败、0 错误、0 跳过**，Surefire 报告检查通过。GitHub Actions 尚未执行；本轮不是 etcd 集群容灾验证。
+- `dc94e9b` 的 [GitHub Actions](https://github.com/Liyixi33-89/advanced-java/actions/runs/51283520381) 在新库运行 21 项，其中 **19 项报错**：初始化脚本未声明 `fence_state`，清理测试先于旧代码的懒建表。将原有定义移入 `db/schema.sql` 并移除运行时建表后，在启动前确认无表的隔离 MySQL 8.0.45 与独立单节点 etcd v3.5.17 上运行 `mvn -o -B clean verify`：**21 项通过，0 失败、0 错误、0 跳过**，Surefire 报告检查通过。远端修复重跑尚未执行；不代表集群容灾验证。
+- 关闭 Spring SQL 初始化的部署，需要先由数据库管理员应用 schema（包含 `fence_state`）；服务不会再自动补建该表。
 
 ## 环境
 
@@ -30,7 +31,7 @@ mvn -o -B -f 10-projects/project-02-distributed-scheduler/pom.xml test
 - `FenceStore`：`fence_state` 表条件更新（`WHERE token < ?`）拒绝旧任期 token。
 - `JobService`/`JobRepository`：任务创建（重复拒绝）、暂停、触发（按分片生成执行记录，`uk_job_plan_shard` 唯一键幂等）、claim/report 状态机（重复回报幂等）、超时回收、Worker 心跳与离线检测、旧 fenceToken 拒绝（4001）。
 - Controller：`/api/jobs*`、`/api/internal/{heartbeat,claim,report,campaign,leader}`。
-- schema：`job`、`job_execution`、`worker`、`shard_assignment`、`scheduler_node`、`retry_queue`（S-P0 DDL 落地）。
+- schema：`job`、`job_execution`、`worker`、`shard_assignment`、`scheduler_node`、`retry_queue`、`fence_state`。
 
 ## 实际结果
 

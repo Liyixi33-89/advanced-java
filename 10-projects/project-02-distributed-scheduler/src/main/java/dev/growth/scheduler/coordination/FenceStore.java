@@ -15,20 +15,11 @@ public class FenceStore {
         this.jdbc = jdbc;
     }
 
-    public void initSchemaIfNeeded() {
-        jdbc.execute("CREATE TABLE IF NOT EXISTS fence_state (" +
-                "name VARCHAR(64) PRIMARY KEY, " +
-                "token BIGINT NOT NULL, " +
-                "updated_by VARCHAR(64) NOT NULL DEFAULT '', " +
-                "updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    }
-
     /**
      * 用 fenceToken 认领某资源的写权限：
      * 首次写入（无记录）成功；已有记录时仅当新 token 更大才成功（条件更新），否则返回 0 表示被拒绝。
      */
     public boolean acquire(String name, long fenceToken, String nodeId) {
-        initSchemaIfNeeded();
         int updated = jdbc.update("UPDATE fence_state SET token = ?, updated_by = ?, updated_at = NOW(3) " +
                 "WHERE name = ? AND token < ?", fenceToken, nodeId, name, fenceToken);
         if (updated == 1) {
@@ -47,7 +38,6 @@ public class FenceStore {
     }
 
     public long currentToken(String name) {
-        initSchemaIfNeeded();
         Long token = jdbc.query("SELECT token FROM fence_state WHERE name = ?",
                 rs -> rs.next() ? rs.getLong(1) : 0L, name);
         return token == null ? 0 : token;
@@ -58,12 +48,10 @@ public class FenceStore {
     }
 
     public void clear(String name) {
-        initSchemaIfNeeded();
         jdbc.update("DELETE FROM fence_state WHERE name = ?", name);
     }
 
     public void clearAll() {
-        initSchemaIfNeeded();
         jdbc.execute("DELETE FROM fence_state");
     }
 }
