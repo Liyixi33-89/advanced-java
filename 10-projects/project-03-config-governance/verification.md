@@ -71,14 +71,15 @@ BUILD SUCCESS
 
 ## 当前回归：HTTP 认证与租户授权（2026-12-23）
 
-- `mvn -o -B -f 10-projects/project-03-config-governance/pom.xml verify`：**PASS，30 项，0 失败、0 错误、0 跳过**（JDK 21、独立 loopback MySQL 8.0.45、本机 Redis）；`tools/check_ci_test_reports.py` 对本轮 Surefire XML 检查通过。GitHub Actions 尚未执行。
+- `mvn -o -B -f 10-projects/project-03-config-governance/pom.xml verify`：**PASS，30 项，0 失败、0 错误、0 跳过**（JDK 21、独立 loopback MySQL 8.0.45、本机 Redis）；`dc94e9b` 的 [GitHub Actions Java 检查](https://github.com/Liyixi33-89/advanced-java/actions/runs/51283520381) 同样通过 30 项。该提交的 [安全检查](https://github.com/Liyixi33-89/advanced-java/actions/runs/51283520257) 拦截了测试中的固定口令字面量；改由运行时生成后，原安全扫描和 2 项 `ConfigSecurityHttpTest` 本地通过，远端尚未重跑。
 - `ConfigSecurityHttpTest` 使用真实 Basic、BCrypt 和 CSRF 过滤器；验证匿名和错误凭据被拒、缺 CSRF 被拒、CSRF 会话不能代替认证、旧 `operator` 不决定当前身份。该测试不依赖数据库。
 - `ConfigHttpTest` / `ConfigCp2Test` 验证真实 MySQL 中的成员授权、操作人记录、读写权限、数字 `appId` 的归属、跨租户拒绝和非 `BATCH` 记录不受分批接口修改；被拒后的发布状态不变。
 - 首次全量运行暴露发布通知早于数据库提交：监听线程可能唤醒却读到旧配置。发布和回滚通知已移到提交之后，重跑全量通过；不代表跨实例丢通知可恢复。
+- [交易客户端只读联调](../project-01-trading-platform/verification.md)已用实际配置中心进程和隔离 MySQL 验证 `VIEWER` 成功拉取、错误凭据和跨租户拒绝；不覆盖生产 TLS 或客户端写入。
 
 ## 局限（未做）
 
 - 有 Redis Pub/Sub 与 `DeferredResult` HTTP 长轮询；未验证跨实例丢通知后版本追赶、断线清理及高并发容量。
 - 有灰度、分批及手动中止，未验证并发推进与基于健康信号的自动回滚。
-- HTTP 身份与资源归属已验证；审计全面覆盖、只追加约束、生产身份服务和客户端认证联调仍待完成。
+- HTTP 身份与资源归属已验证；审计全面覆盖、只追加约束和生产身份服务仍待完成。
 - 有客户端上报及版本分布，离线与滞后判定、指标和压测仍待验证。

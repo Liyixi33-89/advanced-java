@@ -43,6 +43,12 @@ mvn -o -B -f 10-projects/project-01-trading-platform/pom.xml test
 
 生产配置通过环境变量 `DB_URL`/`DB_USER`/`DB_PASSWORD` 覆盖，不提交凭据。定时任务默认关闭（`trading.jobs.enabled=true` 开启）。
 
+### 配置中心只读拉取
+
+默认关闭。按[配置中心 API](../project-03-config-governance/API.md)创建专用账号，并在目标 `CONFIG_CENTER_TENANT` 授予 `VIEWER`；用外置配置提供 `CONFIG_CENTER_USERNAME`、`CONFIG_CENTER_PASSWORD`，设置 `CONFIG_CENTER_URL` 后再启用 `CONFIG_CENTER_ENABLED=true`。非回环地址必须使用受信任的 HTTPS；HTTP 仅允许 `127.0.0.1` 或 `[::1]`，不跟随重定向。
+
+客户端只调用 `GET /api/configs/pull`，无需 CSRF 令牌。启用时缺凭据或 URL 不合规会使应用启动失败；请求返回 401/403 或配置中心不可达时，保留进程内最后一次成功的降级值并累计失败指标。进程重启不会恢复该值；本轮不引入定时刷新、写入或长轮询。
+
 ## 当前边界
 
 - 已实现：商品/SKU 最小表、库存条件更新、下单幂等、订单+Outbox 事务、订单状态机、Mock 支付回调、取消释放库存、游标分页、Outbox 投递/重试/死信、消费端幂等、预占超时释放、对账。

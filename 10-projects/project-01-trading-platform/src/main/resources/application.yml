@@ -41,6 +41,8 @@ trading:
     env: ${CONFIG_CENTER_ENV:prod}
     tenant: ${CONFIG_CENTER_TENANT:default}
     namespace: ${CONFIG_CENTER_NAMESPACE:public}
+    username: ${CONFIG_CENTER_USERNAME:}
+    password: ${CONFIG_CENTER_PASSWORD:}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
     order-permits-per-second: ${ORDER_RATE_LIMIT:200}

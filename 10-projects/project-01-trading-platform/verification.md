@@ -5,7 +5,13 @@
 ## 当前 CI 基线的本地子集（2026-12-23）
 
 - 在 JDK 21、隔离 MySQL 8.0.45、单节点 Kafka 4.1.2 和本机 Redis 上执行 `mvn -o -B clean verify '-Dtest=*Test,!OrderLoadBenchTest,!TradingMqAndLimitTest#orderGuardUsesRedisQuotaWhenEnabled'`：**54 项通过，0 失败、0 错误、0 跳过**，Surefire 报告检查通过。
-- `OrderLoadBenchTest` 是手工微基准，CI 与本轮均未运行。`orderGuardUsesRedisQuotaWhenEnabled` 会删除固定业务键，为避免改动本机非隔离 Redis，本轮未运行；GitHub CI 仍在独立 Redis 容器中要求该用例通过。GitHub Actions 尚未执行。
+- `OrderLoadBenchTest` 是手工微基准，CI 与本地子集均未运行。本地子集也未运行会删除固定业务键的 `orderGuardUsesRedisQuotaWhenEnabled`；`dc94e9b` 的 [GitHub Actions](https://github.com/Liyixi33-89/advanced-java/actions/runs/51283520381) 在独立 Redis 中包含该用例，**55 项通过，0 失败、0 错误、0 跳过**。
+
+## 只读认证迁移回归（2026-12-23）
+
+- `mvn -o -B -f 10-projects/project-01-trading-platform/pom.xml -Dtest=ConfigCenterDegradeClientTest test`：**5 项通过，0 失败、0 错误、0 跳过**。回环 HTTP 测试覆盖 Basic 请求头、查询参数、401/403 保留旧状态、连接失败、禁用、错误配置与不跟随重定向。
+- 用交易客户端连接实际配置中心进程及隔离 MySQL：`VIEWER` 拉取返回 200 并应用开关；错误凭据返回 401，非所属租户返回 403，均保留开关并计入失败指标。该联调使用回环 HTTP，不是生产 TLS 验收。
+- 上述远端 55 项是迁移前的提交；尚未运行包含本次迁移的远端全量 CI。
 
 ## 环境与版本（2026-12-22）
 

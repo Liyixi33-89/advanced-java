@@ -13,6 +13,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -35,7 +36,9 @@ public class ConfigCenterDegradeClient {
     private final String env;
     private final String tenant;
     private final String namespace;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+    private final String authorization;
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2))
+            .followRedirects(HttpClient.Redirect.NEVER).build();
     private final ObjectMapper json = new ObjectMapper();
     private volatile long lastSuccessAt;
     private volatile String lastError = "";
@@ -46,15 +49,23 @@ public class ConfigCenterDegradeClient {
                                      @Value("${trading.config-center.app-name:trading-platform}") String appName,
                                      @Value("${trading.config-center.env:prod}") String env,
                                      @Value("${trading.config-center.tenant:default}") String tenant,
-                                     @Value("${trading.config-center.namespace:public}") String namespace) {
+                                     @Value("${trading.config-center.namespace:public}") String namespace,
+                                     @Value("${trading.config-center.username:}") String username,
+                                     @Value("${trading.config-center.password:}") String password) {
         this.degradeSwitch = degradeSwitch;
         this.metrics = metrics;
         this.enabled = enabled;
-        this.baseUrl = baseUrl;
+        this.baseUrl = enabled ? validateBaseUrl(baseUrl) : baseUrl;
         this.appName = appName;
         this.env = env;
         this.tenant = tenant;
         this.namespace = namespace;
+        if (enabled && (username == null || !username.matches("[a-z0-9][a-z0-9_-]{0,63}")
+                || password == null || password.isBlank())) {
+            throw new IllegalArgumentException("Enabled config-center client requires a valid username and password");
+        }
+        this.authorization = enabled ? "Basic " + Base64.getEncoder()
+                .encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8)) : null;
     }
 
     public boolean isEnabled() {
@@ -78,7 +89,7 @@ public class ConfigCenterDegradeClient {
             String url = baseUrl + "/api/configs/pull?appName=" + enc(appName) + "&env=" + enc(env)
                     + "&tenant=" + enc(tenant) + "&namespace=" + enc(namespace);
             HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                    .timeout(Duration.ofSeconds(3)).GET().build();
+                    .timeout(Duration.ofSeconds(3)).header("Authorization", authorization).GET().build();
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() != 200) {
                 lastError = "http " + response.statusCode();
@@ -86,9 +97,9 @@ public class ConfigCenterDegradeClient {
                 return -1;
             }
             JsonNode root = json.readTree(response.body());
-            JsonNode values = root.path("data").path("values");
-            if (!values.isObject()) {
-                lastError = "no values in response";
+            JsonNode values = root == null ? null : root.path("data").path("values");
+            if (root == null || !"0".equals(root.path("code").asText()) || !values.isObject()) {
+                lastError = "invalid config-center response";
                 metrics.inc("degrade.config.pull_failed");
                 return -1;
             }
@@ -109,7 +120,10 @@ public class ConfigCenterDegradeClient {
             metrics.add("degrade.config.applied", applied);
             return applied;
         } catch (Exception e) {
-            lastError = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            lastError = e.getClass().getSimpleName();
             metrics.inc("degrade.config.pull_failed");
             log.warn("config center pull failed (keep last degrade values): {}", lastError);
             return -1;
@@ -120,7 +134,7 @@ public class ConfigCenterDegradeClient {
     public Map<String, Object> status() {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("enabled", enabled);
-        out.put("baseUrl", baseUrl);
+        out.put("baseUrl", enabled ? baseUrl : "");
         out.put("appName", appName);
         out.put("lastSuccessAt", lastSuccessAt);
         out.put("lastError", lastError);
@@ -130,5 +144,21 @@ public class ConfigCenterDegradeClient {
 
     private static String enc(String value) {
         return java.net.URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    private static String validateBaseUrl(String value) {
+        URI uri;
+        try {
+            uri = URI.create(value);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid config-center base URL");
+        }
+        String host = uri.getHost();
+        boolean loopback = "127.0.0.1".equals(host) || "[::1]".equals(host);
+        if (host == null || uri.getRawUserInfo() != null || uri.getRawQuery() != null || uri.getRawFragment() != null
+                || !("https".equalsIgnoreCase(uri.getScheme()) || (loopback && "http".equalsIgnoreCase(uri.getScheme())))) {
+            throw new IllegalArgumentException("Config-center URL requires HTTPS (HTTP only on loopback) and no embedded credentials, query or fragment");
+        }
+        return value.replaceFirst("/+$", "");
     }
 }
