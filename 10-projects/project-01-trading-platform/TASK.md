@@ -1,6 +1,6 @@
 # 项目一 T-P0～T-P3 · 可执行任务清单
 
-> 状态：**T-P0/T-P1/T-P2 已完成（真实 MySQL 19 项测试通过），T-P3 未开始**。每项需附验证命令/证据，不能只勾选。
+> 状态：**T-P0～T-P2 基础链路有历史验证，T-P3 部分完成**。每项需附验证命令/证据，不能只勾选。
 
 ## T-P0（已完成）
 
@@ -32,10 +32,10 @@
 - [x] 预占超时释放（`StockReserveExpiryService`）
 - [x] 对账脚本（`ReconService` → `recon_diff`，重复执行幂等）
 - [x] 故障测试：投递失败、投递异常、重复消费、过期释放、已支付不释放、对账差异
-- [ ] 真实 MQ 接入（RocketMQ/Kafka）与事务消息对比（需新 ADR）
+- 真实 MQ 接入移至 T-P3；交易项目采用 Kafka，RocketMQ 保留独立机制实验。
 - [ ] 定时任务真实调度验证（`OutboxMaintenanceJob` 默认关闭）
 
-## T-P3（大部分完成，见 [verification.md](verification.md)）
+## T-P3（部分完成，见 [verification.md](verification.md)）
 
 - [x] 压测脚本与报告（本机真实 HTTP+MySQL 微基准，见 [BENCHMARK.md](BENCHMARK.md)）
 - [x] 限流（本地令牌桶 + Redis 集中式固定窗口）、熔断（三态状态机）、降级开关
@@ -43,10 +43,11 @@
 - [x] 真实 MQ 接入：Kafka 4.1.2 KRaft（ADR-008）
 - [x] KafkaEventConsumer 端到端（Spring 上下文 + 真实 Kafka，消费幂等 + 畸形记录容错）
 - [x] Redis 限流滑动窗口（`redis-mode=sliding`，ZSet Lua；固定窗口保留）
-- [ ] RocketMQ 对比/事务消息验证未做（如需要另开 ADR）
-- [ ] Kafka 多副本/broker 宕机演练未做
+- [x] 独立机制实验：[E15 RocketMQ 事务消息](../project-04-performance-lab/e15-rocketmq-transaction/verification.md)、[E13 Kafka 多副本/Broker 宕机](../project-04-performance-lab/e13-kafka-replicas/verification.md)；不是交易端到端故障演练
+- [ ] Kafka 消费组重平衡、位点提交异常与业务恢复验证
 - [ ] 独立压测机/长时间稳定性/多实例压测未做
-- [ ] 降级开关生产接入配置中心（当前内存开关）
+- [ ] 配置中心自动刷新与真实跨项目联调（已有 HTTP 拉取客户端和手动刷新）
+- [ ] 集群实例配额接入请求链，验证独立租约和 Redis 故障回退上限
 
 ## T-P4（未开始）
 

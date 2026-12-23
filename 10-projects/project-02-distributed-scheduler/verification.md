@@ -1,6 +1,10 @@
 # 项目二 S-P0/S-P1 验证报告
 
-> 状态：**S-P1 资产 PASS**（真实 MySQL 8.0.45 + 真实 etcd v3.5.17 测试通过）；个人能力待评审。不代表生产可用性/多节点容灾验证。
+> 状态：**S-P1～S-P3 部分组件有历史验证**（真实 MySQL 8.0.45 + etcd v3.5.17）；不代表当前提交回归、阶段 Gate 完成或多节点容灾验证。个人能力待评审。
+
+## 当前 CI 基线的本地回归（2026-12-23）
+
+- 在 JDK 21、隔离 MySQL 8.0.45 和单节点 etcd v3.5.17 上执行 `mvn -o -B verify`：**21 项通过，0 失败、0 错误、0 跳过**，Surefire 报告检查通过。GitHub Actions 尚未执行；本轮不是 etcd 集群容灾验证。
 
 ## 环境
 
@@ -58,7 +62,7 @@ BUILD SUCCESS
 
 - **协作式超时中断** `CooperativeCancelService`：调度侧 `requestCancel` 置 `cancel_requested=1`（不杀线程）；Worker 安全停止点 `shouldStop(execId)` 检查；`acknowledgeCancel` 把 RUNNING 收敛为 CANCELLED(5)；`requestCancelForTimeouts` 按超时批量标记。接口：`POST /api/internal/cancel/{execId}`、`/ack`、`GET /api/internal/cancel/{execId}`。
 - **一致性哈希分片重平衡** `ConsistentHashRing`（FNV-1a + splitmix64 混淆、160 虚拟节点）+ `ShardService.rebalance`（只迁移必要分片，写 `assign_version` 递增）：`POST /api/jobs/{jobKey}/shards/rebalance`。
-- **多节点 etcd 分区演练**：[E14](../project-04-performance-lab/e14-etcd-quorum/verification.md)（3 节点 etcd v3.5.17 quorum 语义 PASS）。
+- **etcd quorum 机制实验**：[E14](../project-04-performance-lab/e14-etcd-quorum/verification.md)（单机 3 进程启停；不是网络隔离，也未验证调度服务停写）。
 
 ## S-P3 测试结果
 
@@ -73,7 +77,7 @@ BUILD SUCCESS
 
 ## 局限（未做）
 
-- 单节点 etcd，**未做**多节点集群的网络分区/双 Leader 演练；不能宣称分区安全性已证明。
-- 无真实 Cron 触发调度循环（触发由 `POST /api/jobs/trigger` 手动/测试驱动）；`retry_queue` 表已建但重试执行未实现。
-- 分片分配（`shard_assignment`）与重平衡未实现；Worker 拉取任务/租约未实现（只做了 claim 状态条件更新）。
+- 项目测试使用单节点 etcd，未做真实网络分区或双 Leader 演练。
+- 有分片分配与重平衡、Worker 拉取、重试领取和离线重派接口；无 Cron 调度、Worker 执行和协作停止循环。
+- claim/report 条件更新不区分执行 attempt；未证明重派后旧结果被拒或外部副作用不重复。
 - 无指标/告警与压测。

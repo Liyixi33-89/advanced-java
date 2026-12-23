@@ -2,6 +2,11 @@
 
 > 状态：**T-P1/T-P2 资产 PASS**（真实 MySQL 测试通过），个人能力待评审。不是压测/高可用/生产验收。
 
+## 当前 CI 基线的本地子集（2026-12-23）
+
+- 在 JDK 21、隔离 MySQL 8.0.45、单节点 Kafka 4.1.2 和本机 Redis 上执行 `mvn -o -B clean verify '-Dtest=*Test,!OrderLoadBenchTest,!TradingMqAndLimitTest#orderGuardUsesRedisQuotaWhenEnabled'`：**54 项通过，0 失败、0 错误、0 跳过**，Surefire 报告检查通过。
+- `OrderLoadBenchTest` 是手工微基准，CI 与本轮均未运行。`orderGuardUsesRedisQuotaWhenEnabled` 会删除固定业务键，为避免改动本机非隔离 Redis，本轮未运行；GitHub CI 仍在独立 Redis 容器中要求该用例通过。GitHub Actions 尚未执行。
+
 ## 环境与版本（2026-12-22）
 
 | 项 | 值 |
@@ -138,7 +143,7 @@ BUILD SUCCESS
 
 ### 过程发现的问题
 
-- **多 Spring 上下文的 Hikari 连接池耗尽 MySQL**：`application-test.yml` 的 `maximum-pool-size: 32`，新增的端到端测试上下文与原有 3 个上下文并发存在时超过 MySQL `max_connections=151` → 报 `Too many connections`。改为 8 后 49 项全部通过。
+- **多 Spring 上下文的 Hikari 连接池耗尽 MySQL**：`application-test.yml` 的 `maximum-pool-size: 32`，新增的端到端测试上下文与原有上下文并发存在时触及 MySQL `max_connections=151` → 报 `Too many connections`。改为 8 后该轮记录 49 项、1 项跳过、无失败。
 
 ## 第三轮追加：降级开关接配置中心 + 集群限流（2026-12-22）
 
@@ -147,11 +152,11 @@ BUILD SUCCESS
 
 ## 局限与未完成
 
-- 真实 MQ 仅 Kafka（RocketMQ 对比未验证）；单节点 KRaft 无副本，未验证 broker 宕机/多副本。
+- 交易项目仅接入 Kafka；[E13](../project-04-performance-lab/e13-kafka-replicas/verification.md) 和 [E15](../project-04-performance-lab/e15-rocketmq-transaction/verification.md) 是独立机制实验，未覆盖交易链路的故障恢复。
 - `KafkaEventConsumer` 的 `KafkaConsumer` 未做 rebalance 测试（单消费者）；
-- Redis 限流已支持固定窗口与 ZSet 滑动窗口；集群限流（多实例总配额集中协调/令牌服务）未做。
-- 限流/熔断为单实例内存实现，多实例精确限流/集群熔断未实现；降级开关未实现。
-- 可观测性为内存计数器，未接 Micrometer/Prometheus、无持久化与告警。
+- Redis 限流已支持固定窗口与 ZSet 滑动窗口；实例配额原型未接请求链，单实例租约和故障时全局上限未验证。熔断为单实例状态机。
+- 降级开关已实现，配置中心刷新为手动触发，未做真实跨项目联调。
+- 已接 Micrometer/Actuator，未验证指标持久化、告警和分布式追踪。
 - 压测为本机微基准（同机回环、200 请求），不是生产容量结论。
 - 支付回调仅做 Mock 校验，无签名验签；未做真实渠道。
 - 购物车接口未实现（表已建）。

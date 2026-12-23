@@ -60,7 +60,7 @@ sequenceDiagram
 
 ## 最小实现
 
-- 当前无 RocketMQ 实验；消息积压/消费者组实验见 [E10 Kafka](../../10-projects/project-04-performance-lab/e10-kafka-backlog/README.md)（Kafka 4.1.2 KRaft，3 分区 300 条：单消费者 ~11s、3 消费者 ~4.2s）。
+- RocketMQ 提交、回滚与回查见 [E15](../../10-projects/project-04-performance-lab/e15-rocketmq-transaction/verification.md)；该实验不验证生产者重启后的事务恢复。消息积压/消费者组实验见 [E10 Kafka](../../10-projects/project-04-performance-lab/e10-kafka-backlog/README.md)（Kafka 4.1.2 KRaft，3 分区 300 条：单消费者 ~11s、3 消费者 ~4.2s）。
 - 交易项目 T-P2 用 `MessageSink` 抽象（当前日志实现）+ Outbox 重试/死信，未接真实 MQ；见 [交易验证](../../10-projects/project-01-trading-platform/verification.md)。
 
 ## 业务场景
@@ -89,7 +89,7 @@ RocketMQ 顺序写 CommitLog 吞吐高；Kafka 分区并行与零拷贝也在高
 | 方案 | 收益 | 代价 | 适用 |
 |---|---|---|---|
 | RocketMQ | 事务/延迟消息内置、运维文档成熟 | 需维护 Broker/NameServer | 业务消息、国内生态 |
-| Kafka | 高吞吐、分区并行、流生态 | 事务/延迟消息需自行实现/较新版本 | 日志/数据管道/高吞吐 |
+| Kafka | 高吞吐、分区并行、流生态；支持 Kafka 内部事务性写入与消费位点提交 | 不提供 RocketMQ 半消息的外部本地事务回查模型，不能由 Kafka 事务直接覆盖业务数据库 | 日志/数据管道/高吞吐 |
 | Outbox + 日志 sink（当前交易 T-P2） | 不依赖 MQ、可测试 | 需自建投递与运维 | 学习/最终一致 |
 
 ## 项目映射
