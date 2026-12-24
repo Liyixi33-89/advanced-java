@@ -36,6 +36,10 @@
 | virtual-threads | experimentally-verified | [虚拟线程 vs 平台线程](virtual-threads/virtual-threads-vs-platform.md)（E07） |
 | performance-analysis | draft | [Java 性能分析](performance-analysis/performance-analysis-java.md) |
 | source-code-analysis | draft | [源码阅读方法](source-code-analysis/source-code-reading-method.md) |
+| class-loading | draft | [类加载机制与双亲委派](class-loading/class-loading-mechanism.md) |
+| dynamic-proxy | draft | [动态代理与字节码增强](dynamic-proxy/dynamic-proxy-bytecode.md) |
+| bytecode | draft | [字节码与类文件结构](bytecode/bytecode-internals.md) |
+| java-io | draft | [Java IO 模型：BIO/NIO/AIO 与零拷贝](java-io/nio-io-models.md) |
 
 ## 本模块 Gate
 
@@ -56,3 +60,7 @@
 - [virtual-threads](virtual-threads/README.md)
 - [performance-analysis](performance-analysis/README.md)
 - [source-code-analysis](source-code-analysis/README.md)
+- [class-loading](class-loading/README.md)
+- [dynamic-proxy](dynamic-proxy/README.md)
+- [bytecode](bytecode/README.md)
+- [java-io](java-io/README.md)
