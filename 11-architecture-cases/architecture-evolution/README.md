@@ -1,6 +1,10 @@
 # architecture-evolution · 主题入口
 
-> 内容状态：planned。仅建立前置、学习顺序和验收入口，不表示已经学习或已有可运行实现。
+> 内容状态：draft（案例正文已建，见 [单体到模块化单体](case-monolith-to-modules.md)）；个人学习与评审仍待完成。
+
+## 案例正文
+
+- [单体到模块化单体](case-monolith-to-modules.md)
 
 ## 前置与顺序
 

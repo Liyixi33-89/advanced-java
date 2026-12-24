@@ -1,6 +1,10 @@
 # distributed-transaction · 主题入口
 
-> 内容状态：planned。仅建立前置、学习顺序和验收入口，不表示已经学习或已有可运行实现。
+> 内容状态：draft（案例正文已建，见 [Outbox 与 RocketMQ 事务消息对比](case-outbox-vs-rocketmq-tx.md)）；个人学习与评审仍待完成。
+
+## 案例正文
+
+- [Outbox 与 RocketMQ 事务消息对比](case-outbox-vs-rocketmq-tx.md)
 
 ## 前置与顺序
 

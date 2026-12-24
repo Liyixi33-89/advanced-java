@@ -1,6 +1,6 @@
 # 架构案例库
 
-> 状态：**待建设**。目前只有索引，没有带证据的案例正文。
+> 状态：**5 个案例正文已建**（均基于实验/项目证据，draft，个人评审待完成）。
 
 ## 定位
 
@@ -14,13 +14,13 @@
 
 ## 案例索引
 
-| 分类 | 主题 | 状态 |
-|---|---|---|
-| high-concurrency | 高并发场景下的瓶颈与治理 | planned |
-| large-scale-data | 大规模数据存储与迁移 | planned |
-| distributed-transaction | 分布式事务落地与回退 | planned |
-| high-availability | 故障、容灾与恢复 | planned |
-| architecture-evolution | 架构演进与重构 | planned |
+| 分类 | 主题 | 状态 | 案例 |
+|---|---|---|---|
+| high-concurrency | 高并发场景下的瓶颈与治理 | draft | [交易下单与热点库存并发治理](high-concurrency/case-trading-hot-stock.md) |
+| large-scale-data | 大规模数据存储与迁移 | draft | [MySQL 索引、深分页与数据量增长](large-scale-data/case-mysql-index-and-deep-pagination.md) |
+| distributed-transaction | 分布式事务落地与回退 | draft | [Outbox 与 RocketMQ 事务消息对比](distributed-transaction/case-outbox-vs-rocketmq-tx.md) |
+| high-availability | 故障、容灾与恢复 | draft | [调度平台 quorum、租约与旧任期拒绝](high-availability/case-etcd-quorum-and-lease.md) |
+| architecture-evolution | 架构演进与重构 | draft | [单体到模块化单体](architecture-evolution/case-monolith-to-modules.md) |
 
 ## 本模块 Gate
 

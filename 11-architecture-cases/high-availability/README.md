@@ -1,6 +1,10 @@
 # high-availability · 主题入口
 
-> 内容状态：planned。仅建立前置、学习顺序和验收入口，不表示已经学习或已有可运行实现。
+> 内容状态：draft（案例正文已建，见 [调度平台 quorum、租约与旧任期拒绝](case-etcd-quorum-and-lease.md)）；个人学习与评审仍待完成。
+
+## 案例正文
+
+- [调度平台 quorum、租约与旧任期拒绝](case-etcd-quorum-and-lease.md)
 
 ## 前置与顺序
 

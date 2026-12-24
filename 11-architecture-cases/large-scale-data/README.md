@@ -1,6 +1,10 @@
 # large-scale-data · 主题入口
 
-> 内容状态：planned。仅建立前置、学习顺序和验收入口，不表示已经学习或已有可运行实现。
+> 内容状态：draft（案例正文已建，见 [MySQL 索引、深分页与数据量增长](case-mysql-index-and-deep-pagination.md)）；个人学习与评审仍待完成。
+
+## 案例正文
+
+- [MySQL 索引、深分页与数据量增长](case-mysql-index-and-deep-pagination.md)
 
 ## 前置与顺序
 
