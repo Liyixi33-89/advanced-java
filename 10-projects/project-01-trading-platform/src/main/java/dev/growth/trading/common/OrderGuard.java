@@ -12,15 +12,18 @@ import org.springframework.stereotype.Component;
 public class OrderGuard {
     private final RateLimiter rateLimiter;
     private final RedisRateLimiter redisRateLimiter;
+    private final ClusterQuotaClient clusterQuotaClient;
     private final CircuitBreaker breaker;
     private final MetricsRegistry metrics;
     private final int permitsPerSecond;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public OrderGuard(RateLimiter rateLimiter, RedisRateLimiter redisRateLimiter, MetricsRegistry metrics,
+    public OrderGuard(RateLimiter rateLimiter, RedisRateLimiter redisRateLimiter,
+                      ClusterQuotaClient clusterQuotaClient, MetricsRegistry metrics,
                       @Value("${trading.rate-limit.order-permits-per-second:200}") int permitsPerSecond) {
         this.rateLimiter = rateLimiter;
         this.redisRateLimiter = redisRateLimiter;
+        this.clusterQuotaClient = clusterQuotaClient;
         this.metrics = metrics;
         this.permitsPerSecond = permitsPerSecond;
         this.breaker = new CircuitBreaker(20, 10, 0.5, 5_000, 5, 3);
@@ -28,14 +31,28 @@ public class OrderGuard {
 
     /** 测试/无 Spring 场景构造（仅本地限流）。 */
     public OrderGuard(RateLimiter rateLimiter, MetricsRegistry metrics, int permitsPerSecond) {
-        this(rateLimiter, new RedisRateLimiter(false, "127.0.0.1", 6379, rateLimiter), metrics, permitsPerSecond);
+        this(rateLimiter, new RedisRateLimiter(false, "127.0.0.1", 6379, rateLimiter),
+                new ClusterQuotaClient("127.0.0.1", 6379, "local-test", false), metrics, permitsPerSecond);
+    }
+
+    /** 兼容旧测试签名（未启用集群配额）。 */
+    public OrderGuard(RateLimiter rateLimiter, RedisRateLimiter redisRateLimiter, MetricsRegistry metrics,
+                      int permitsPerSecond) {
+        this(rateLimiter, redisRateLimiter,
+                new ClusterQuotaClient("127.0.0.1", 6379, "local-test", false), metrics, permitsPerSecond);
     }
 
     /** 调用前检查：返回 null 表示放行，否则返回拒绝原因。 */
     public String check() {
+        // 集群配额优先：多实例时每实例只用「总配额/活跃实例数」的本地配额
+        int effectivePermits = permitsPerSecond;
+        if (clusterQuotaClient.isEnabled()) {
+            effectivePermits = clusterQuotaClient.registerAndGetQuota("order.create", permitsPerSecond);
+            metrics.add("order.cluster_quota", effectivePermits);
+        }
         boolean allowed = redisRateLimiter.isEnabled()
-                ? redisRateLimiter.tryAcquire("order.create", permitsPerSecond)
-                : rateLimiter.tryAcquire("order.create", permitsPerSecond);
+                ? redisRateLimiter.tryAcquire("order.create", effectivePermits)
+                : rateLimiter.tryAcquire("order.create", effectivePermits);
         if (!allowed) {
             metrics.inc("order.rate_limited");
             return "RATE_LIMITED";

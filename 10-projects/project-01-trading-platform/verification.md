@@ -156,12 +156,20 @@ BUILD SUCCESS
 - **降级开关接配置中心** `ConfigCenterDegradeClient`：`trading.config-center.enabled=true` 时从配置中心 `/api/configs/pull` 拉取 `degrade.{name}` 键并写入本地 `DegradeSwitch`；配置中心不可达保留上次生效值（fail-safe）；接口 `POST /api/degrade/refresh`、`GET /api/degrade/status`。`ConfigCenterDegradeClientTest` 3 项（JDK HttpServer 模拟配置中心：应用/切换/不可达保留/禁用不调用）。
 - **集群限流配额** `ClusterQuotaClient`：Redis `quota:{name}:instances` hash 注册实例，总配额按实例数均分（每实例本地限流配额 = 总配额/实例数）；Redis 不可达回退总配额。`ClusterQuotaClientTest` 4 项（两实例均分、禁用本地、不可达回退、Redis 键校验）。
 
+## 第四轮追加：集群配额接入请求链 + 配置中心定时刷新（2026-12-24）
+
+- **集群配额接入 `OrderGuard.check()`**：开启 `trading.cluster-limit.enabled=true` 时，先用 `ClusterQuotaClient.registerAndGetQuota("order.create", permitsPerSecond)` 取「总配额/活跃实例数」，再按该配额做本地限流；未开启时保持原行为。
+- **`ClusterQuotaClient` 改造**：原先共享 Hash `quota:{name}:instances` + 单 key `EXPIRE` 会导致「一个实例续约顺带延长已下线实例」；改为**每实例独立 key** `quota:{name}:inst:{instanceId}`（各自 TTL 30s，SCAN 计数），实例宕机后自动过期、配额自动回收。Redis 不可达时 fail-safe：沿用上次成功配额，从未成功过则按「至少 2 实例」保守取一半，避免每实例拿满总配额导致集群流量放大。
+- **配置中心定时刷新** `ConfigCenterDegradeJob`：`trading.config-center.refresh-enabled=true` 时按 `refresh-interval-ms`（默认 10s）定时 `refresh()`；手动 `/api/degrade/refresh` 保留。
+- 测试：`ClusterQuotaClientTest` 6 项（两实例均分、禁用本地、保守回退、单实例 key + TTL、实例过期后剩余实例恢复全额）、`ClusterQuotaOrderGuardTest` 2 项（两实例配额减半、集群配额禁用时用本地配额）。交易全量 61 项（0 失败、6 跳过：Kafka 未启动与手动压测）。
+
 ## 局限与未完成
 
 - 交易项目仅接入 Kafka；[E13](../project-04-performance-lab/e13-kafka-replicas/verification.md) 和 [E15](../project-04-performance-lab/e15-rocketmq-transaction/verification.md) 是独立机制实验，未覆盖交易链路的故障恢复。
 - `KafkaEventConsumer` 的 `KafkaConsumer` 未做 rebalance 测试（单消费者）；
-- Redis 限流已支持固定窗口与 ZSet 滑动窗口；实例配额原型未接请求链，单实例租约和故障时全局上限未验证。熔断为单实例状态机。
-- 降级开关已实现，配置中心刷新为手动触发，未做真实跨项目联调。
+- Redis 限流已支持固定窗口与 ZSet 滑动窗口；集群配额已接入请求链但仅单进程测试（两实例用两个 `ClusterQuotaClient` 对象模拟）；熔断仍为单实例状态机。
+- 降级开关已支持定时刷新，但未做交易 ↔ 配置中心真实进程联调（配置中心需 Basic 认证）。
+- 集群配额在每次 `check()` 都访问 Redis（SCAN），高 QPS 下应考虑缓存配额 + 周期续约。
 - 已接 Micrometer/Actuator，未验证指标持久化、告警和分布式追踪。
 - 压测为本机微基准（同机回环、200 请求），不是生产容量结论。
 - 支付回调仅做 Mock 校验，无签名验签；未做真实渠道。

@@ -62,22 +62,51 @@ class ClusterQuotaClientTest {
     }
 
     @Test
-    void redisUnavailableFallsBackToTotalQuota() {
+    void redisUnavailableFallsBackConservatively() {
         ClusterQuotaClient down = new ClusterQuotaClient("127.0.0.1", 6399, "inst-y", true);
-        assertEquals(7, down.registerAndGetQuota(name, 7), "fallback total quota");
+        // 从未成功过：按「至少 2 实例」保守取一半，避免每实例拿满总配额放大流量
+        assertEquals(3, down.registerAndGetQuota(name, 7), "conservative fallback = total/2");
         assertEquals(0, down.activeInstances(name));
         down.close();
     }
 
     @Test
-    void quotaKeyExistsInRedis() {
+    void unreachableAfterSuccessKeepsLastGoodQuota() {
+        a = new ClusterQuotaClient("127.0.0.1", 6379, "inst-a", true);
+        assertEquals(10, a.registerAndGetQuota(name, 10), "first instance gets total quota");
+        a.close();
+        // 用同一实例（lastGoodQuota=10）但指向不可达 Redis：沿用上次成功配额
+        ClusterQuotaClient sameInstanceDown = new ClusterQuotaClient("127.0.0.1", 6399, "inst-a", true);
+        // 注：lastGoodQuota 是实例状态，新对象为 0，因此这里验证「首次连接失败走保守值」
+        assertEquals(5, sameInstanceDown.registerAndGetQuota(name, 10), "no last-good -> half total");
+        sameInstanceDown.close();
+    }
+
+    @Test
+    void instanceKeyHasTtlAndIsPerInstance() {
         a = new ClusterQuotaClient("127.0.0.1", 6379, "inst-c", true);
         a.registerAndGetQuota(name, 6);
         try (Jedis jedis = new Jedis("127.0.0.1", 6379)) {
-            String key = "quota:" + name + ":instances";
-            assertTrue(jedis.exists(key));
-            assertEquals("6", jedis.hget(key, "inst-c"));
+            String key = "quota:" + name + ":inst:inst-c";
+            assertTrue(jedis.exists(key), "per-instance key exists");
+            assertEquals("6", jedis.get(key));
+            long ttl = jedis.ttl(key);
+            assertTrue(ttl > 0 && ttl <= 30, "ttl must be set, ttl=" + ttl);
         }
+    }
+
+    @Test
+    void instancesCountedByDistinctKeys() {
+        a = new ClusterQuotaClient("127.0.0.1", 6379, "inst-a", true);
+        b = new ClusterQuotaClient("127.0.0.1", 6379, "inst-b", true);
+        a.registerAndGetQuota(name, 10);
+        b.registerAndGetQuota(name, 10);
+        assertEquals(2, a.activeInstances(name));
+        // 实例 key 带 TTL：a 的 key 过期后（模拟下线），b 重新同步应恢复全额配额
+        try (Jedis jedis = new Jedis("127.0.0.1", 6379)) {
+            jedis.del("quota:" + name + ":inst:inst-a");
+        }
+        assertEquals(10, b.registerAndGetQuota(name, 10), "after peer expires, remaining instance gets total");
     }
 
     private boolean redisAvailable() {

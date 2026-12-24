@@ -43,6 +43,8 @@ trading:
     namespace: ${CONFIG_CENTER_NAMESPACE:public}
     username: ${CONFIG_CENTER_USERNAME:}
     password: ${CONFIG_CENTER_PASSWORD:}
+    refresh-enabled: ${CONFIG_CENTER_REFRESH_ENABLED:false}
+    refresh-interval-ms: ${CONFIG_CENTER_REFRESH_INTERVAL_MS:10000}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
     order-permits-per-second: ${ORDER_RATE_LIMIT:200}
@@ -50,3 +52,8 @@ trading:
     redis-mode: ${RATE_LIMIT_REDIS_MODE:fixed}
     redis-host: ${REDIS_HOST:127.0.0.1}
     redis-port: ${REDIS_PORT:6379}
+  cluster-limit:
+    enabled: ${CLUSTER_LIMIT_ENABLED:false}
+    redis-host: ${REMOTE_REDIS_HOST:127.0.0.1}
+    redis-port: ${REMOTE_REDIS_PORT:6379}
+    instance-id: ${CLUSTER_LIMIT_INSTANCE_ID:}

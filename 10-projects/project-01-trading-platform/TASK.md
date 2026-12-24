@@ -46,8 +46,10 @@
 - [x] 独立机制实验：[E15 RocketMQ 事务消息](../project-04-performance-lab/e15-rocketmq-transaction/verification.md)、[E13 Kafka 多副本/Broker 宕机](../project-04-performance-lab/e13-kafka-replicas/verification.md)；不是交易端到端故障演练
 - [ ] Kafka 消费组重平衡、位点提交异常与业务恢复验证
 - [ ] 独立压测机/长时间稳定性/多实例压测未做
-- [ ] 配置中心自动刷新与真实跨项目联调（已有 HTTP 拉取客户端和手动刷新）
-- [ ] 集群实例配额接入请求链，验证独立租约和 Redis 故障回退上限
+- [x] 配置中心自动刷新（`ConfigCenterDegradeJob`，`trading.config-center.refresh-enabled` 开启定时拉取；手动刷新接口保留）
+- [x] 集群实例配额接入请求链（`OrderGuard.check()` 先用 `ClusterQuotaClient` 均分总配额；单实例 TTL key + Redis 故障保守回退）
+- [ ] 配置中心真实跨项目联调（交易 ↔ 配置中心真进程）
+- [ ] Redis 故障时全局上限的压测验证
 
 ## T-P4（未开始）
 
