@@ -1,4 +1,4 @@
-# 性能实验室实验路线（E01～E15）
+# 性能实验室实验路线（E01～E19）
 
 > 每个实验必须按 **预测 → 实现 → 测试 → 观测 → 结果 → 复盘** 闭环，不能把简单 Demo 的执行时间当作生产压测数据。
 > 2026-12-18 状态：E01～E12 均已在本地真实运行并通过行为断言；2026-12-22 新增 E13（Kafka 多副本与 broker 宕机演练）PASS。资产 PASS，个人能力待评审。依赖集群的实验（E08 MySQL、E09 Redis、E10/E13 Kafka）使用本机真实服务/临时实例，边界见各自 verification.md。
@@ -20,11 +20,18 @@
 | E13 | Kafka 多副本与 broker 宕机 | rf=3、ISR 收缩/leader 切换、acks=all 仍写、消息不丢、重启恢复 | PASS（3 节点 KRaft 单机 3 进程） | [e13-kafka-replicas](e13-kafka-replicas/README.md) / [报告](e13-kafka-replicas/verification.md) |
 | E14 | 多节点 etcd 分区演练 | quorum 语义：3/3 可写、2/3 仍可写、1/3 不可写、恢复后恢复 | PASS（3 节点 etcd v3.5.17） | [e14-etcd-quorum](e14-etcd-quorum/README.md) / [报告](e14-etcd-quorum/verification.md) |
 | E15 | RocketMQ 事务消息 | 半消息/COMMIT/ROLLBACK/UNKNOWN 回查 | PASS（RocketMQ 5.3.1 单机 NameServer+Broker） | [e15-rocketmq-transaction](e15-rocketmq-transaction/README.md) / [报告](e15-rocketmq-transaction/verification.md) |
+| E16 | Spring 事务传播与失效 | REQUIRED/REQUIRES_NEW/NESTED、rollbackFor、自调用/private 失效 | PASS（Spring 6.1.6 + MySQL 8.0.45） | [e16-spring-tx](e16-spring-tx/README.md) / [报告](e16-spring-tx/verification.md) |
+| E17 | MySQL MVCC 与隔离级别 | RC/RR 快照、当前读、FOR UPDATE、幻读 | PASS（MySQL 8.0.45 双连接） | [e17-mysql-mvcc](e17-mysql-mvcc/README.md) / [报告](e17-mysql-mvcc/verification.md) |
+| E18 | MySQL 死锁与锁等待 | 加锁顺序、1213 死锁、1205 超时、唯一键等待、死锁日志 | PASS（MySQL 8.0.45） | [e18-mysql-deadlock](e18-mysql-deadlock/README.md) / [报告](e18-mysql-deadlock/verification.md) |
+| E19 | HikariCP 连接池耗尽与恢复 | 借连接超时、泄漏耗尽、归还恢复、MXBean | PASS（HikariCP 5.0.1 + MySQL） | [e19-hikari-pool](e19-hikari-pool/README.md) / [报告](e19-hikari-pool/verification.md) |
 
 统一验证入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e02-e12.ps1`（E10 需要 Kafka 9092，E08 需要 MySQL 13306，E09 需要 Redis 6379；依赖缺失标记 BLOCKED）。
 E13 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e13-kafka-replicas.ps1`（脚本自启 3 节点 KRaft，不依赖 9092）。
 E14 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e14-etcd-quorum.ps1`（脚本自启 3 节点 etcd，不依赖 2379）。
 E15 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e15-rocketmq.ps1`（脚本自启 NameServer/Broker，依赖 m2 的 rocketmq 5.3.1 与 `.session_tmps/rocketmq/cp.txt`）。
+E16 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e16-spring-tx.ps1`（依赖 MySQL 13306 与 m2 的 Spring 6.1.6）。
+E17/E18 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e17-e18-mysql.ps1`（依赖 MySQL 13306）。
+E19 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e19-hikari.ps1`（依赖 MySQL 13306）。
 
 ## 统一实验契约
 

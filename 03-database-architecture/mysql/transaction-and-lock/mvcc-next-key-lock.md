@@ -1,10 +1,10 @@
 ---
 topic-id: mvcc-next-key-lock
 stage: L-P2
-status: draft
+status: experimentally-verified
 target-level: L4
-evidence: theory
-env: MySQL 8.0 参考；未做隔离级别实验
+evidence: theory + experiment（E17/E18，MySQL 8.0.45）
+env: MySQL 8.0.45（本机临时实例）；E17 MVCC/隔离级别、E18 死锁/锁等待
 prerequisites:
 
   - ../../README.md
@@ -80,9 +80,13 @@ updated: 2026-12-21
 
 ## 验收
 
-- 资产：draft（理论）。
+- 资产：draft（理论）+ E17 MVCC/隔离级别实验（PASS）+ E18 死锁/锁等待实验（PASS）。
 - 个人：能用两个会话复现 RR 快照读与间隙锁，并解释死锁日志。
 
 ## 演进与复盘
 
-遗留：需做 MySQL 锁实验并记录隔离级别配置；未做死锁复现脚本。
+E17 已在真实 MySQL 8.0.45 验证：RC 事务内可见他人提交、RR 快照稳定、RR 下 UPDATE/FOR UPDATE 为当前读、RR 普通读不出现幻读（`FOR UPDATE` 当前读可见新行）、长事务在 `innodb_trx` 可见。
+E18 已在真实 MySQL 8.0.45 验证：相同加锁顺序无死锁、相反顺序触发 1213 死锁、`innodb_lock_wait_timeout=1` 返回 1205、唯一键冲突为等待非死锁、`SHOW ENGINE INNODB STATUS` 记录 `LATEST DETECTED DEADLOCK`。
+证据见 [E17](../../../10-projects/project-04-performance-lab/e17-mysql-mvcc/verification.md) 与 [E18](../../../10-projects/project-04-performance-lab/e18-mysql-deadlock/verification.md)。
+
+遗留：未测间隙锁/临键锁的具体锁范围与 RC 下的间隙锁差异；未做高并发死锁率统计。
