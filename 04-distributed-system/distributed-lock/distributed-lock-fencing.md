@@ -3,8 +3,8 @@ topic-id: distributed-lock-fencing
 stage: L-P3
 status: experimentally-verified
 target-level: L4
-evidence: theory + experiment（E11 + E20 真实 Redis 锁）
-env: 概念与单 JVM 模型（E11）；真实 Redis 6379 + Jedis 3.8.0（E20）
+evidence: theory + experiment（E11 + E20 真实 Redis 锁 + E23 主从丢锁）
+env: 概念与单 JVM 模型（E11）；真实 Redis 6379 + Jedis 3.8.0（E20）；Redis 3.0.504 主从 6390/6391（E23）
 prerequisites:
 
   - ../README.md
@@ -85,4 +85,8 @@ updated: 2026-12-21
 
 E20 已在真实 Redis（6379，Jedis 3.8.0）验证：`SET NX PX` 互斥（并发仅 1 个成功）；Lua 比对 value 后解锁（旧持有者延迟解锁 `deleted=0`，不误删他人锁）；锁过期 + 新持有者接管后，资源侧 fencing 拒绝旧 token 写入（`writeA=false`）；**对照组**：无 fencing 时旧写入成功覆盖新值；续期 `PEXPIRE` 延长持有且他人拿不到。证据见 [E20](../../10-projects/project-04-performance-lab/e20-redis-lock/verification.md)。
 
-遗留：需在真实 Redis 主从切换下验证丢锁/双持；未做 Redlock；未测高并发锁性能。
+E23 进一步在真实 Redis 3.0.504 主从（6390/6391）上复现了**异步复制丢锁**：锁写入旧主后断开复制（模拟同步前主宕机）→ 从节点提升为新主（没有这把锁）→ 新客户端再次拿到同一把锁 → **A、B 双持**；无 fencing 时旧持有者写入覆盖新值；加资源侧 fencing token 后旧持有者写入被拒。证据见 [E23](../../10-projects/project-04-performance-lab/e23-redis-failover-lock/verification.md)。
+
+**结论**：Redis 主从锁不保证互斥安全（经典缺陷），关键资源正确性必须落到存储侧约束/条件更新或共识存储的租约 + fencing。
+
+遗留：用 `SLAVEOF NO ONE` 手动提升而非 Sentinel 自动故障转移；未做 Redlock；未测高并发锁性能。
