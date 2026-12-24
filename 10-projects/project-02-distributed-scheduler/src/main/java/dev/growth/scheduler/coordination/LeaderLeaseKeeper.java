@@ -24,6 +24,8 @@ public class LeaderLeaseKeeper {
     private final long leaseTtlMs;
     private volatile boolean running;
     private volatile long lastKeepAliveEpochMs;
+    /** 上次续约时的 fenceToken：新任期（token 变化）不复用旧时间戳。 */
+    private volatile long lastKeepAliveToken;
 
     public LeaderLeaseKeeper(EtcdLeaderElector elector, SchedulerMetrics metrics,
                              @Value("${scheduler.loop.node-id:}") String nodeId,
@@ -65,11 +67,13 @@ public class LeaderLeaseKeeper {
             boolean alive = elector.keepAlive();
             if (alive) {
                 lastKeepAliveEpochMs = System.currentTimeMillis();
+                lastKeepAliveToken = elector.fenceToken();
                 metrics.inc("leader.keepalive_ok");
                 return true;
             }
             metrics.inc("leader.keepalive_failed");
             lastKeepAliveEpochMs = 0;
+            lastKeepAliveToken = 0;
             log.warn("leader lease lost for node={} (etcd unavailable or lease expired)", nodeId);
             return false;
         }
@@ -79,6 +83,7 @@ public class LeaderLeaseKeeper {
         long token = elector.campaign(nodeId);
         if (token > 0) {
             lastKeepAliveEpochMs = System.currentTimeMillis();
+            lastKeepAliveToken = token;
             metrics.inc("leader.recampaign");
             log.info("node={} became leader with fenceToken={}", nodeId, token);
             return true;
@@ -91,16 +96,21 @@ public class LeaderLeaseKeeper {
         if (!elector.isLeader(nodeId) || elector.fenceToken() <= 0) {
             return false;
         }
-        // 未经过 tick 续约时（如测试直接 campaign）允许一个租约窗口
-        long last = lastKeepAliveEpochMs;
-        if (last == 0) {
+        long currentToken = elector.fenceToken();
+        long recorded = lastKeepAliveEpochMs;
+        // 新任期（token 变化，如新 campaign）还没有过期信息 → 视为有效
+        if (lastKeepAliveToken != currentToken) {
             return true;
         }
-        return System.currentTimeMillis() - last < leaseTtlMs;
+        if (recorded == 0) {
+            return false;
+        }
+        return System.currentTimeMillis() - recorded < leaseTtlMs;
     }
 
     /** 供测试注入：模拟「已经很久没续约」（etcd 不可用后租约过期）。 */
     public void forceLastKeepAliveForTest(long epochMs) {
         this.lastKeepAliveEpochMs = epochMs;
+        this.lastKeepAliveToken = elector.fenceToken();
     }
 }
