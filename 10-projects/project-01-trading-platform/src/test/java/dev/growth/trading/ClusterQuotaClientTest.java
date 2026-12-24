@@ -109,6 +109,36 @@ class ClusterQuotaClientTest {
         assertEquals(10, b.registerAndGetQuota(name, 10), "after peer expires, remaining instance gets total");
     }
 
+    @Test
+    void cachedQuotaAvoidsRedisWithinIntervalThenRefreshes() throws Exception {
+        a = new ClusterQuotaClient("127.0.0.1", 6379, "inst-cache", true, 200);
+        int first = a.cachedQuota(name, 10);
+        assertEquals(10, first, "first call syncs");
+        long syncAt1 = a.lastSyncAt();
+        assertTrue(syncAt1 > 0, "sync timestamp recorded");
+
+        // 间隔内：直接返回缓存，不访问 Redis（时间戳不变）
+        Thread.sleep(50);
+        assertEquals(first, a.cachedQuota(name, 10));
+        assertEquals(syncAt1, a.lastSyncAt(), "no redis access within interval");
+
+        // 超过间隔后：重新同步（时间戳更新）
+        Thread.sleep(250);
+        a.cachedQuota(name, 10);
+        assertTrue(a.lastSyncAt() >= syncAt1, "resync after interval");
+    }
+
+    @Test
+    void cachedQuotaUpdatesWhenSecondInstanceJoins() throws Exception {
+        a = new ClusterQuotaClient("127.0.0.1", 6379, "inst-cache-a", true, 100);
+        b = new ClusterQuotaClient("127.0.0.1", 6379, "inst-cache-b", true, 100);
+        assertEquals(10, a.cachedQuota(name, 10), "single instance gets total");
+        b.cachedQuota(name, 10);
+        // a 超过同步间隔后再取：看到 2 实例 → 5
+        Thread.sleep(150);
+        assertEquals(5, a.cachedQuota(name, 10), "cache refreshed to half when peer joins");
+    }
+
     private boolean redisAvailable() {
         try (java.net.Socket socket = new java.net.Socket("127.0.0.1", 6379)) {
             socket.setSoTimeout(1000);

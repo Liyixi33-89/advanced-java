@@ -143,10 +143,19 @@ Tests run: 41, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
+## S-P3 触发吞吐与幂等压测（2026-12-24）
+
+- `SchedulerThroughputTest`（真实 MySQL + etcd，进程内微基准，非生产容量结论）：
+  - **200 个任务 × 1 分片**：Cron 一轮扫描触发 200/200、耗时 **958ms**、生成 200 条执行记录；
+  - 触发精度：`planned_fire_time` 精确到秒（`2026-12-24 12:00:00`）；
+  - 同分钟重复扫描：幂等不重复触发（执行记录仍 200）；
+  - 并发触发同一任务（8 线程 × 4 分片）：唯一键去重，仅 4 条执行记录。
+- 调度全量测试 41 → 43 项。
+
 ## 局限（未做）
 
 - 项目测试使用单节点 etcd，未做真实网络分区或双 Leader 演练；etcd 不可用停调度用「租约过期」模拟，不是真实断网。
 - Cron 的日与周同时受限按 AND 处理（与 Quartz OR 语义不同）；时区未支持（固定本地时区）。
 - Worker 只有 `LOG`/`FAIL`/`SLEEP` 三个演示 handler，无真实业务 handler。
 - Worker 归属校验只覆盖 report / acknowledgeCancel；外部副作用不重复需要业务侧幂等键配合，本仓库未验证。
-- 指标为内存计数（`/api/metrics`），未接 Micrometer；无告警与压测。
+- 指标为内存计数（`/api/metrics`），未接 Micrometer；无告警；压测为 200 任务进程内微基准，非容量结论。

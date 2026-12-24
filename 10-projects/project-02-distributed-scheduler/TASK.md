@@ -44,7 +44,8 @@
 - [x] etcd 不可用停调度演练（租约过期 → `CronScheduler` 不触发；`EtcdDownAndMetricsTest`）
 - [x] 可观测性指标（`SchedulerMetrics` + `GET /api/metrics`：cron/worker/leader 计数）
 - [ ] 真实网络分区及少数派停调度、旧任期写拒绝演练
-- [ ] 压测：触发吞吐/精度/内存
+- [x] 触发吞吐/精度/幂等压测（200 任务 958ms、planned_fire_time 秒级精确、并发触发唯一键去重）
+- [ ] 长时间稳定性与内存压测
 
 ## S-P4（未开始）
 

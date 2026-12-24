@@ -45,9 +45,10 @@ public class OrderGuard {
     /** 调用前检查：返回 null 表示放行，否则返回拒绝原因。 */
     public String check() {
         // 集群配额优先：多实例时每实例只用「总配额/活跃实例数」的本地配额
+        // 配额缓存化：cachedQuota 在 syncIntervalMs 内不再访问 Redis
         int effectivePermits = permitsPerSecond;
         if (clusterQuotaClient.isEnabled()) {
-            effectivePermits = clusterQuotaClient.registerAndGetQuota("order.create", permitsPerSecond);
+            effectivePermits = clusterQuotaClient.cachedQuota("order.create", permitsPerSecond);
             metrics.add("order.cluster_quota", effectivePermits);
         }
         boolean allowed = redisRateLimiter.isEnabled()

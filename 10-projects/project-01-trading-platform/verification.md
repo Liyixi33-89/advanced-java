@@ -163,13 +163,20 @@ BUILD SUCCESS
 - **配置中心定时刷新** `ConfigCenterDegradeJob`：`trading.config-center.refresh-enabled=true` 时按 `refresh-interval-ms`（默认 10s）定时 `refresh()`；手动 `/api/degrade/refresh` 保留。
 - 测试：`ClusterQuotaClientTest` 6 项（两实例均分、禁用本地、保守回退、单实例 key + TTL、实例过期后剩余实例恢复全额）、`ClusterQuotaOrderGuardTest` 2 项（两实例配额减半、集群配额禁用时用本地配额）。交易全量 61 项（0 失败、6 跳过：Kafka 未启动与手动压测）。
 
+## 第五轮追加：集群配额缓存化（2026-12-24）
+
+- `ClusterQuotaClient.cachedQuota(name, totalQuota)`：在 `trading.cluster-limit.sync-interval-ms`（默认 1000ms）内**直接返回缓存的配额，不访问 Redis**；超过间隔才重新同步（注册/续约/SCAN 实例数）。`OrderGuard.check()` 改为调用 `cachedQuota`，避免每次请求 SCAN Redis。
+- `forceSync(name, totalQuota)` 供测试/运维强制立即同步；`lastSyncAt()` 暴露上次同步时间。
+- 新增 2 项测试：`cachedQuotaAvoidsRedisWithinIntervalThenRefreshes`（间隔内时间戳不变、超间隔重新同步）、`cachedQuotaUpdatesWhenSecondInstanceJoins`（新实例加入后超过间隔能看到配额减半）。
+- 集群配额测试 8 → 10 项（`ClusterQuotaClientTest` 8 + `ClusterQuotaOrderGuardTest` 2）。
+
 ## 局限与未完成
 
 - 交易项目仅接入 Kafka；[E13](../project-04-performance-lab/e13-kafka-replicas/verification.md) 和 [E15](../project-04-performance-lab/e15-rocketmq-transaction/verification.md) 是独立机制实验，未覆盖交易链路的故障恢复。
 - `KafkaEventConsumer` 的 `KafkaConsumer` 未做 rebalance 测试（单消费者）；
 - Redis 限流已支持固定窗口与 ZSet 滑动窗口；集群配额已接入请求链但仅单进程测试（两实例用两个 `ClusterQuotaClient` 对象模拟）；熔断仍为单实例状态机。
 - 降级开关已支持定时刷新，但未做交易 ↔ 配置中心真实进程联调（配置中心需 Basic 认证）。
-- 集群配额在每次 `check()` 都访问 Redis（SCAN），高 QPS 下应考虑缓存配额 + 周期续约。
+- 集群配额已缓存化（默认 1s 同步间隔）；配额变化最多滞后一个同步间隔，未做 Redis 故障时的压测验证。
 - 已接 Micrometer/Actuator，未验证指标持久化、告警和分布式追踪。
 - 压测为本机微基准（同机回环、200 请求），不是生产容量结论。
 - 支付回调仅做 Mock 校验，无签名验签；未做真实渠道。

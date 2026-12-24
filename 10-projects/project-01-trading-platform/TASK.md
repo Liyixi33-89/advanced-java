@@ -48,6 +48,7 @@
 - [ ] 独立压测机/长时间稳定性/多实例压测未做
 - [x] 配置中心自动刷新（`ConfigCenterDegradeJob`，`trading.config-center.refresh-enabled` 开启定时拉取；手动刷新接口保留）
 - [x] 集群实例配额接入请求链（`OrderGuard.check()` 先用 `ClusterQuotaClient` 均分总配额；单实例 TTL key + Redis 故障保守回退）
+- [x] 集群配额缓存化（`cachedQuota` 默认 1s 同步间隔，请求不每次访问 Redis）
 - [ ] 配置中心真实跨项目联调（交易 ↔ 配置中心真进程）
 - [ ] Redis 故障时全局上限的压测验证
 
