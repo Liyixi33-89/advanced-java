@@ -54,6 +54,7 @@ class ConfigSecurityHttpTest {
     @MockBean private ClientInstanceService clients;
     @MockBean private TenantGuard membership;
     @MockBean private ConfigRepository repository;
+    @MockBean private dev.growth.config.common.ConfigMetrics metrics;
 
     @Test
     void anonymousAndInvalidCredentialsAreRejectedBeforeDomainAccess() throws Exception {

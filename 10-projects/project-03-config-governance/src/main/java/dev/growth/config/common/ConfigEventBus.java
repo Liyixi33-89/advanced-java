@@ -17,13 +17,15 @@ import java.util.concurrent.TimeUnit;
 public class ConfigEventBus {
     private final ConcurrentHashMap<String, List<Listener>> listeners = new ConcurrentHashMap<>();
     private final RedisPubSub redisPubSub;
+    private final ConfigMetrics metrics;
 
     public interface Listener {
         void onConfigChanged(long appId);
     }
 
-    public ConfigEventBus(RedisPubSub redisPubSub) {
+    public ConfigEventBus(RedisPubSub redisPubSub, ConfigMetrics metrics) {
         this.redisPubSub = redisPubSub;
+        this.metrics = metrics;
         this.redisPubSub.addListener((channel, message) -> {
             try {
                 notifyLocal(Long.parseLong(message.trim()));
@@ -37,10 +39,16 @@ public class ConfigEventBus {
         listeners.computeIfAbsent(String.valueOf(appId), k -> new CopyOnWriteArrayList<>()).add(listener);
     }
 
-    /** 本地通知 + （启用时）Redis Pub/Sub 跨实例广播。 */
+    /** 本地通知 + （启用时）Redis Pub/Sub 跨实例广播；Redis 发布失败计入 redis.publish_failed。 */
     public void publish(long appId) {
         notifyLocal(appId);
-        redisPubSub.publish("config:changed", String.valueOf(appId));
+        boolean published = redisPubSub.publish("config:changed", String.valueOf(appId));
+        if (metrics != null) {
+            metrics.inc("publish.count");
+            if (!published && redisPubSub.isEnabled()) {
+                metrics.inc("redis.publish_failed");
+            }
+        }
     }
 
     /** 仅本地通知（Redis 订阅线程收到广播后调用，避免回环再广播）。 */

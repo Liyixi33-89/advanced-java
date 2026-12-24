@@ -23,13 +23,15 @@ public class ConfigController {
     private final dev.growth.config.application.ClientInstanceService clientInstanceService;
     private final dev.growth.config.application.TenantGuard tenantGuard;
     private final ConfigRepository configRepository;
+    private final dev.growth.config.common.ConfigMetrics configMetrics;
 
     public ConfigController(ConfigService configService, LongPollingService longPollingService,
                             dev.growth.config.application.GrayReleaseService grayReleaseService,
                             dev.growth.config.application.BatchReleaseService batchReleaseService,
                             dev.growth.config.application.ClientInstanceService clientInstanceService,
                             dev.growth.config.application.TenantGuard tenantGuard,
-                            ConfigRepository configRepository) {
+                            ConfigRepository configRepository,
+                            dev.growth.config.common.ConfigMetrics configMetrics) {
         this.configService = configService;
         this.longPollingService = longPollingService;
         this.grayReleaseService = grayReleaseService;
@@ -37,6 +39,7 @@ public class ConfigController {
         this.clientInstanceService = clientInstanceService;
         this.tenantGuard = tenantGuard;
         this.configRepository = configRepository;
+        this.configMetrics = configMetrics;
     }
 
     public record GrayRequest(String tenant, String env, String appName, String namespace,
@@ -296,5 +299,13 @@ public class ConfigController {
     @GetMapping("/tenants/members")
     public ApiResult<List<Map<String, Object>>> listMembers(@RequestParam String tenant, Principal actor) {
         return ApiResult.ok(tenantGuard.members(tenant, actor.getName()));
+    }
+
+    /** C-P3 观测接口：长轮询活跃数、唤醒/超时计数、发布与 Redis 降级计数。 */
+    @GetMapping("/metrics")
+    public ApiResult<Map<String, Object>> metrics() {
+        Map<String, Object> out = new LinkedHashMap<>(configMetrics.snapshot());
+        out.put("activeLongPollListeners", longPollingService.activeListeners());
+        return ApiResult.ok(out);
     }
 }

@@ -77,9 +77,34 @@ BUILD SUCCESS
 - 首次全量运行暴露发布通知早于数据库提交：监听线程可能唤醒却读到旧配置。发布和回滚通知已移到提交之后，重跑全量通过；不代表跨实例丢通知可恢复。
 - [交易客户端只读联调](../project-01-trading-platform/verification.md)已用实际配置中心进程和隔离 MySQL 验证 `VIEWER` 成功拉取、错误凭据和跨租户拒绝；不覆盖生产 TLS 或客户端写入。
 
+## C-P3 可观测性 + 压测 + 故障演练（2026-12-24）
+
+- **可观测性** `ConfigMetrics` + `GET /api/configs/metrics`：`longpoll.started/woke/timeout`、`activeLongPolls`、`publish.count`、`redis.publish_failed`、`longpoll.active`。长轮询开始/唤醒/超时/活跃计数接入 `LongPollingService`；`ConfigEventBus.publish` 统计发布次数与 Redis 不可达降级次数。
+- **长轮询压测** `ConfigCp3StressTest`（进程内微基准，非生产容量结论）：
+  - 200 个并发长轮询：订阅 207ms、一次发布后全部唤醒、唤醒延迟 247ms、**线程数 6→8（+2，不随连接数线性增长）**；
+  - 负载下 3 次发布：`publish.count` +3、每个 listener 恰好唤醒一次、活跃计数归零。
+- **故障演练** `ConfigCp3FaultDrillTest`：Redis 不可达 `publish` 返回 false 且不抛异常/不阻塞（<3s）；Redis 未启用时本地长轮询仍被唤醒、不计 `redis.publish_failed`；发布计数正常累加；禁用 Redis 的实例可正常创建与运行（配置中心无 Redis 可用）。
+- 修复：`LongPollingService.listenAsync` double-check 命中时提前返回完成态 future，避免再调度超时任务（否则会多计一次超时）。
+
+## C-P3 测试结果（2026-12-24）
+
+```text
+Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0 -- ConfigCp2Test
+Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0 -- ConfigCp3FaultDrillTest
+Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0 -- ConfigCp3MetricsTest
+Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0 -- ConfigCp3StressTest
+Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0 -- ConfigHttpTest
+Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0 -- ConfigSecurityHttpTest
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- ConfigServiceTest
+Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0 -- GrayAndRedisTest
+Tests run: 40, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
 ## 局限（未做）
 
-- 有 Redis Pub/Sub 与 `DeferredResult` HTTP 长轮询；未验证跨实例丢通知后版本追赶、断线清理及高并发容量。
+- 有 Redis Pub/Sub 与 `DeferredResult` HTTP 长轮询；未验证跨实例丢通知后版本追赶、断线清理及高并发容量（压测为进程内 200 连接微基准，不是 HTTP 连接级压测）。
 - 有灰度、分批及手动中止，未验证并发推进与基于健康信号的自动回滚。
 - HTTP 身份与资源归属已验证；审计全面覆盖、只追加约束和生产身份服务仍待完成。
-- 有客户端上报及版本分布，离线与滞后判定、指标和压测仍待验证。
+- 有客户端上报及版本分布，离线与滞后判定仍待验证。
+- 指标为内存计数（`/api/configs/metrics`），未接 Micrometer/Prometheus。

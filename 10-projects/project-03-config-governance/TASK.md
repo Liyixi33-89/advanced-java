@@ -31,11 +31,12 @@
 - [ ] 分批推进和中止的并发正确性；基于健康信号自动回滚
 - [ ] 审计日志（before/after、只追加）
 
-## C-P3（未开始）
+## C-P3（部分完成，见 [verification.md](verification.md)）
 
-- [ ] 压测：长轮询并发连接数/线程数、配置读取 QPS
-- [ ] 可观测性指标
-- [ ] 故障演练（配置中心宕机、Redis 宕机）
+- [x] 长轮询并发压测（200 并发：线程数 6→8 不线性增长、唤醒延迟 247ms；进程内微基准）
+- [x] 可观测性指标（`ConfigMetrics` + `GET /api/configs/metrics`：长轮询活跃/唤醒/超时、发布数、Redis 降级数）
+- [x] Redis 宕机演练（`publish` 降级返回 false 不阻塞；本地长轮询仍唤醒）
+- [ ] HTTP 连接级压测（配置读取 QPS、DeferredResult 连接数）与跨实例丢通知版本追赶
 
 ## C-P4（未开始）
 
