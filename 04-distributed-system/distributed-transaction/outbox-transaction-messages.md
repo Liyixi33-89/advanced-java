@@ -1,10 +1,10 @@
 ---
 topic-id: outbox-transaction-messages
 stage: L-P3
-status: draft
+status: experimentally-verified
 target-level: L4
-evidence: theory
-env: 概念专题；未做事务消息/Outbox 实验
+evidence: theory + experiment（E15 事务消息 + E21 Saga/TCC）
+env: RocketMQ 5.3.1（E15）；MySQL 8.0.45 三库（E21）
 prerequisites:
 
   - ../README.md
@@ -94,9 +94,15 @@ Outbox 扫描会带来 DB 读压力；需批量/索引（status,next_retry_at）
 
 ## 验收
 
-- 资产：draft（理论）。
+- 资产：draft（理论）+ E15（RocketMQ 事务消息）+ E21（Saga/TCC 对比，均已 PASS）。
 - 个人：能说明 Outbox 与事务消息各自的失败场景、补偿路径，并解释为何不能宣称端到端恰好一次。
 
 ## 演进与复盘
 
-遗留：需做故障注入与重复消费实验；需要选型 ADR（Kafka/RocketMQ/Outbox 实现）。
+E21 已在真实 MySQL（三个独立库）验证 Saga 与 TCC 的必答问题：
+
+- Saga：正向三步成功；payment 失败后逆序补偿（取消订单 + 释放库存）；补偿幂等（重复释放结果不变）；
+- TCC：Try 预占 → Confirm 确认；失败 Cancel 释放预占；**空回滚**（未 Try 时 Cancel 幂等忽略）；**悬挂**（Cancel 先执行后迟到的 Try 被拒）。
+- 对比结论见 [E21 README](../../10-projects/project-04-performance-lab/e21-saga-tcc/README.md)：Saga 无预留、靠补偿；TCC 有预占、隔离更好但需处理空回滚与悬挂；两者都只是最终一致。证据见 [E21 verification](../../10-projects/project-04-performance-lab/e21-saga-tcc/verification.md) 与 [E15 verification](../../10-projects/project-04-performance-lab/e15-rocketmq-transaction/verification.md)。
+
+遗留：需做真实网络分区/并发冲突下的 Saga 与 TCC；需要选型 ADR。
