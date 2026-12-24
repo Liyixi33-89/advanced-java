@@ -29,13 +29,15 @@
 - [x] Worker 宕机重派（`reassignOffline`）
 - [x] Worker 拉取任务（`claimNextWaiting` + `/api/internal/pull`）
 - [x] 最小测试：重试入队/到期领取/达上限死信、离线重派、分片分配与旧版本拒绝、拉取
-- [ ] Worker 自动执行循环、超时与安全停止点接线
+- [x] Worker 自动执行循环（`WorkerExecutor`）；超时与安全停止点已接线（SLEEP handler 每 50ms 检查取消/超时）
+- [x] Cron 调度循环（`CronExpression` + `CronScheduler.tick`，Leader 驱动 + misfire 窗口 + 幂等）
+- [x] 调度循环开关（`SchedulerLoopJob`，`scheduler.loop.enabled` 默认关闭）
 - [x] 以 attempt 和当前执行者校验回报、取消确认（`AttemptFencingTest` 4 项：attempt 递增/重置、重派后旧 Worker 被拒、非持有者不能确认取消）
 - [ ] 验证重派后业务副作用幂等（需要业务侧幂等键配合，代码层未验证）
 
 ## S-P3（有组件原型，端到端未闭环）
 
-- [x] 协作取消请求、检查与确认原型（未接真实 Worker 循环）
+- [x] 协作取消请求、检查与确认（已接入 `WorkerExecutor` 的 SLEEP handler，安全停止点每 50ms 检查）
 - [x] 一致性哈希分片重平衡原型
 - [x] [E14](../project-04-performance-lab/e14-etcd-quorum/verification.md) 独立进程启停验证 quorum；不等于网络隔离
 - [ ] 真实网络分区及少数派停调度、旧任期写拒绝演练

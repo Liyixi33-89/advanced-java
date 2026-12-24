@@ -22,3 +22,10 @@ scheduler:
     endpoints: ${ETCD_ENDPOINTS:http://127.0.0.1:2379}
     leader-key: ${ETCD_LEADER_KEY:/scheduler/leader}
     lease-ttl-seconds: ${ETCD_LEASE_TTL:5}
+  cron:
+    misfire-window-seconds: ${CRON_MISFIRE_WINDOW_SECONDS:60}
+  loop:
+    enabled: ${SCHEDULER_LOOP_ENABLED:false}
+    cron-interval-ms: ${SCHEDULER_CRON_INTERVAL_MS:1000}
+    worker-interval-ms: ${SCHEDULER_WORKER_INTERVAL_MS:200}
+    worker-id: ${SCHEDULER_WORKER_ID:}

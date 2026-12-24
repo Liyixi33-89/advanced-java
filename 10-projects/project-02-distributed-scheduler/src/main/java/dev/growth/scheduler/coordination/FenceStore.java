@@ -25,6 +25,13 @@ public class FenceStore {
         if (updated == 1) {
             return true;
         }
+        // 同一任期（token 相等且同一节点）重复获取应被允许：Leader 一次任期内可多次触发
+        Integer sameOwner = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM fence_state WHERE name = ? AND token = ? AND updated_by = ?",
+                Integer.class, name, fenceToken, nodeId == null ? "" : nodeId);
+        if (sameOwner != null && sameOwner > 0) {
+            return true;
+        }
         Integer exists = jdbc.queryForObject("SELECT COUNT(*) FROM fence_state WHERE name = ?", Integer.class, name);
         if (exists != null && exists > 0) {
             return false;

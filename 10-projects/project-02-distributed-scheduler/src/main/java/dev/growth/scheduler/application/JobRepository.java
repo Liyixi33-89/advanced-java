@@ -25,8 +25,8 @@ public class JobRepository {
 
     public Map<String, Object> findJob(String jobKey) {
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT id, job_key, name, handler_type, shard_total, schedule_type, status, retry_max, timeout_sec " +
-                        "FROM job WHERE job_key = ?", jobKey);
+                "SELECT id, job_key, name, handler_type, handler_param, shard_total, schedule_type, status, " +
+                        "retry_max, timeout_sec FROM job WHERE job_key = ?", jobKey);
         return rows.isEmpty() ? null : rows.get(0);
     }
 
@@ -122,8 +122,8 @@ public class JobRepository {
             return null;
         }
         String execId = String.valueOf(rows.get(0).get("exec_id"));
-        int updated = jdbc.update("UPDATE job_execution SET status = 1, worker_id = ?, start_time = NOW(3) " +
-                "WHERE exec_id = ? AND status = 0", workerId, execId);
+        int updated = jdbc.update("UPDATE job_execution SET status = 1, worker_id = ?, attempt = attempt + 1, " +
+                "start_time = NOW(3) WHERE exec_id = ? AND status = 0", workerId, execId);
         if (updated != 1) {
             return null;
         }

@@ -97,9 +97,33 @@ Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
+## S-P3 Cron 调度循环 + Worker 执行循环（2026-12-24）
+
+- **`CronExpression`**（自研轻量解析，无 Quartz 依赖）：5/6 段、`*`、`n`、`a-b`、`a,b,c`、`*/n`、`a-b/n`、Quartz 风格 `?`。
+- **`CronScheduler.tick(now)`**：仅 Leader 驱动；按 `cron_expr` 算最近计划时间，超过 `misfire-window-seconds` 不补触发；已生成执行的计划时间幂等跳过；旧任期 token 被 `FenceStore` 拒绝。
+- **`WorkerExecutor`**：`pullTask` → 按 `handler_type` 执行（`LOG`/`FAIL`/`SLEEP`）→ 成功/失败/超时/取消收敛；失败入重试队列；`report(..., workerId)` 带持有者校验（重派后旧 Worker 回报被拒）。
+- **协作取消真正接入执行循环**：`SLEEP` handler 每 50ms 在安全停止点检查 `shouldStop`，检测到 `cancel_requested=1` 即主动 `acknowledgeCancel`（CANCELED），超过 `timeout_sec` 即按超时收敛。这是「协作式中断」第一次被真实执行循环调用。
+- **`SchedulerLoopJob`**（默认关闭，`scheduler.loop.enabled=true` 开启）：`cronTick`（Leader 调度）+ `workerTick`（Worker 拉取执行）。
+- **修复 `FenceStore.acquire` 真实缺陷**：原 `token < 新 token` 语义会拒绝「同一 Leader 同一 token 第二次触发」，改为同 token 同 node 视为同一任期允许通过（否则 Leader 一分钟只能触发一次任务）。
+- 新增 `CronAndWorkerLoopTest` 10 项：Cron 解析/非法表达式、按分钟触发且幂等、非 Leader 不触发、misfire 窗口、Worker 成功/失败入重试/无任务、SLEEP 协作取消（300ms 后取消 → CANCELED）、SLEEP 超时 → TIMEOUT。
+
+## S-P3 Cron/Worker 循环后的测试结果（2026-12-24）
+
+```text
+Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0 -- AttemptFencingTest
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 -- CronAndWorkerLoopTest
+Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0 -- EtcdLeaderElectorTest
+Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0 -- JobServiceTest
+Tests run: 5,  Failures: 0, Errors: 0, Skipped: 0 -- RetryAndShardTest
+Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0 -- Spark3Test
+Tests run: 35, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
 ## 局限（未做）
 
 - 项目测试使用单节点 etcd，未做真实网络分区或双 Leader 演练。
-- 有分片分配与重平衡、Worker 拉取、重试领取和离线重派接口；无 Cron 调度、Worker 执行和协作停止循环。
+- Cron 的日与周同时受限按 AND 处理（与 Quartz OR 语义不同）；时区未支持（固定本地时区）。
+- Worker 只有 `LOG`/`FAIL`/`SLEEP` 三个演示 handler，无真实业务 handler。
 - Worker 归属校验只覆盖 report / acknowledgeCancel；外部副作用不重复需要业务侧幂等键配合，本仓库未验证。
 - 无指标/告警与压测。
