@@ -38,6 +38,7 @@ public class ClusterQuotaClient {
     /** 上次成功同步的时间戳（毫秒）；用于缓存化，避免每次请求都访问 Redis。 */
     private volatile long lastSyncAt = 0L;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ClusterQuotaClient(@Value("${trading.cluster-limit.redis-host:127.0.0.1}") String host,
                               @Value("${trading.cluster-limit.redis-port:6379}") int port,
                               @Value("${trading.cluster-limit.instance-id:}") String instanceId,
