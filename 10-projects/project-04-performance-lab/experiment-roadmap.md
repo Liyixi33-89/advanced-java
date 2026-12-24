@@ -1,4 +1,4 @@
-# 性能实验室实验路线（E01～E21）
+# 性能实验室实验路线（E01～E22）
 
 > 每个实验必须按 **预测 → 实现 → 测试 → 观测 → 结果 → 复盘** 闭环，不能把简单 Demo 的执行时间当作生产压测数据。
 > 2026-12-18 状态：E01～E12 均已在本地真实运行并通过行为断言；2026-12-22 新增 E13（Kafka 多副本与 broker 宕机演练）PASS。资产 PASS，个人能力待评审。依赖集群的实验（E08 MySQL、E09 Redis、E10/E13 Kafka）使用本机真实服务/临时实例，边界见各自 verification.md。
@@ -26,6 +26,7 @@
 | E19 | HikariCP 连接池耗尽与恢复 | 借连接超时、泄漏耗尽、归还恢复、MXBean | PASS（HikariCP 5.0.1 + MySQL） | [e19-hikari-pool](e19-hikari-pool/README.md) / [报告](e19-hikari-pool/verification.md) |
 | E20 | Redis 分布式锁正确性 | SET NX PX 互斥、Lua 校验解锁、fencing 拒旧持有者、续期 | PASS（Redis 6379 + Jedis 3.8.0） | [e20-redis-lock](e20-redis-lock/README.md) / [报告](e20-redis-lock/verification.md) |
 | E21 | Saga 与 TCC 对比 | Saga 正向/补偿幂等、TCC Try/Confirm/Cancel、空回滚、悬挂 | PASS（MySQL 8.0.45 三库） | [e21-saga-tcc](e21-saga-tcc/README.md) / [报告](e21-saga-tcc/verification.md) |
+| E22 | 分布式一致性模型 | 异步副本旧值、读己之写违反/修复、单调读违反/修复、etcd 线性一致 | PASS（MySQL 三库 + etcd） | [e22-consistency-models](e22-consistency-models/README.md) / [报告](e22-consistency-models/verification.md) |
 
 统一验证入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e02-e12.ps1`（E10 需要 Kafka 9092，E08 需要 MySQL 13306，E09 需要 Redis 6379；依赖缺失标记 BLOCKED）。
 E13 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e13-kafka-replicas.ps1`（脚本自启 3 节点 KRaft，不依赖 9092）。
@@ -36,6 +37,7 @@ E17/E18 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tool
 E19 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e19-hikari.ps1`（依赖 MySQL 13306）。
 E20 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e20-redis-lock.ps1`（依赖 Redis 6379）。
 E21 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e21-saga-tcc.ps1`（依赖 MySQL 13306）。
+E22 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e22-consistency-models.ps1`（依赖 MySQL 13306 + etcd 2379）。
 
 ## 统一实验契约
 

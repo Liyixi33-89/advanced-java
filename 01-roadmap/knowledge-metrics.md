@@ -9,17 +9,17 @@
 2. **知识正文状态**：按正文元数据 `status` 统计 `draft/reviewed/experimentally-verified`。实验不能替代方案评审，架构类主题可用评审和 ADR 验收。
 3. **实验资产与个人验收**：实验报告文件数与个人 `completed` 分开统计。报告数量不是当次实验通过数，也不代表个人掌握。
 
-## 当前快照（2026-12-24，基线 `150eb4a`）
+## 当前快照（2026-12-24，基线 `e62b8fa`）
 
 | 指标 | 数值 | 说明 |
 |---|---|---|
 | 模块及专题入口 | 90 | 8 个一级模块首页，82 个专题入口 |
 | 已建正文主题目录 | 82（85 篇正文） | 其余 8 个仅索引目录均为一级模块首页，不是 8 个缺正文的专题 |
-| 正文状态 | 71 draft / 0 reviewed / 14 experimentally-verified | 14/85 为标记已验证比例，不是知识完成率 |
+| 正文状态 | 70 draft / 0 reviewed / 15 experimentally-verified | 15/85 为标记已验证比例，不是知识完成率 |
 | 个人 completed | 0 | 尚未评审 |
-| 实验验证报告 | 21（E01～E21） | 历史报告，非本轮重跑；E16～E21 新增于 2026-12-24 |
+| 实验验证报告 | 22（E01～E22） | 历史报告，非本轮重跑；E16～E22 新增于 2026-12-24 |
 
-> 2026-12-24 新增 10 个专题：class-loading、dynamic-proxy、bytecode、java-io；spring-ioc、spring-aop-tx（E16 已验）、spring-boot-autoconfig、jdbc-hikari（E19 已验）；network-tcp、linux-os。新增 E20 Redis 锁 → `distributed-lock-fencing` 升 experimentally-verified；新增 E21 Saga/TCC → `outbox-transaction-messages` 升 experimentally-verified。
+> 2026-12-24 新增 10 个专题：class-loading、dynamic-proxy、bytecode、java-io；spring-ioc、spring-aop-tx（E16 已验）、spring-boot-autoconfig、jdbc-hikari（E19 已验）；network-tcp、linux-os。E20 Redis 锁 → `distributed-lock-fencing` 已验；E21 Saga/TCC → `outbox-transaction-messages` 已验；E22 一致性模型 → `cap-pacelc-consistency` 已验。
 
 ## 使用
 

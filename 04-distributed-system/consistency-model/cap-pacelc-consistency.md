@@ -1,10 +1,10 @@
 ---
 topic-id: cap-pacelc-consistency
 stage: L-P3
-status: draft
+status: experimentally-verified
 target-level: L4
-evidence: theory
-env: 分布式理论专题；无实验
+evidence: theory + experiment（E22 一致性模型）
+env: MySQL 8.0.45 三库 + etcd v3.5.17（E22）
 prerequisites:
 
   - ../README.md
@@ -82,9 +82,17 @@ flowchart LR
 
 ## 验收
 
-- 资产：draft（理论）。
+- 资产：draft（理论）+ E22 分布式一致性模型实验（PASS）。
 - 个人：能针对一个跨服务场景说明 CAP/PACELC 取舍与补偿方案。
 
 ## 演进与复盘
 
-遗留：需结合具体组件（etcd/Redis/Kafka）做一致性实验；未做多副本延迟实验。
+E22 已验证（MySQL 三库模拟主+两异步副本 + 真实 etcd）：
+
+- 异步副本水位未同步时读到旧值（主库 v1，副本 null）——异步复制不保证强一致；
+- 读己之写：客户端写 v2 后立刻读副本得到 v1（违反），改读主库得到 v2（修复）；
+- 单调读：先在副本1看到 v2，再读落后副本2回到 v1（违反），粘性路由到副本1则始终 v2（修复）；
+- etcd（Raft）写入后立即读必见新值（线性一致读）。
+
+证据见 [E22 verification](../../10-projects/project-04-performance-lab/e22-consistency-models/verification.md)。
+遗留：未验证 etcd 本地读（SerializableSnapshot）与跨节点读、因果一致；副本延迟用版本水位模拟而非真实复制。
