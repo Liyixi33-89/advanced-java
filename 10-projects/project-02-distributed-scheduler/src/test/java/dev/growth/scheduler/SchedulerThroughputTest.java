@@ -72,10 +72,10 @@ class SchedulerThroughputTest {
         assertEquals(jobs, metrics.count("cron.triggered"));
         Integer execCount = jdbc.queryForObject("SELECT COUNT(*) FROM job_execution", Integer.class);
         assertEquals(jobs, execCount, "one execution per job (1 shard)");
-        // 精度：planned_fire_time 精确到秒
-        String plannedStr = jdbc.queryForObject(
-                "SELECT DATE_FORMAT(planned_fire_time, '%Y-%m-%d %H:%i:%s') FROM job_execution LIMIT 1", String.class);
-        assertEquals("2026-12-24 12:00:00", plannedStr, "planned fire time is second-exact");
+        // 精度：planned_fire_time 精确到秒（JDBC Timestamp 写入/读出同一时区转换环，避免 JVM/DB 时区差异）
+        java.sql.Timestamp plannedAt = jdbc.queryForObject(
+                "SELECT planned_fire_time FROM job_execution LIMIT 1", java.sql.Timestamp.class);
+        assertEquals(java.sql.Timestamp.valueOf(planned), plannedAt, "planned fire time is second-exact");
 
         System.out.println("THROUGHPUT cronJobs=" + jobs + " triggered=" + triggered.size()
                 + " costMs=" + costMs + " execCount=" + execCount);
