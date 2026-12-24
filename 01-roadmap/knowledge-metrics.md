@@ -9,17 +9,17 @@
 2. **知识正文状态**：按正文元数据 `status` 统计 `draft/reviewed/experimentally-verified`。实验不能替代方案评审，架构类主题可用评审和 ADR 验收。
 3. **实验资产与个人验收**：实验报告文件数与个人 `completed` 分开统计。报告数量不是当次实验通过数，也不代表个人掌握。
 
-## 当前快照（2026-12-24，基线 `4e48d4d`）
+## 当前快照（2026-12-24，基线 `ff11cbc`）
 
 | 指标 | 数值 | 说明 |
 |---|---|---|
-| 模块及专题入口 | 84 | 8 个一级模块首页，76 个专题入口 |
-| 已建正文主题目录 | 76（79 篇正文） | 其余 8 个仅索引目录均为一级模块首页，不是 8 个缺正文的专题 |
-| 正文状态 | 69 draft / 0 reviewed / 10 experimentally-verified | 10/79 为标记已验证比例，不是知识完成率 |
+| 模块及专题入口 | 88 | 8 个一级模块首页，80 个专题入口 |
+| 已建正文主题目录 | 80（83 篇正文） | 其余 8 个仅索引目录均为一级模块首页，不是 8 个缺正文的专题 |
+| 正文状态 | 71 draft / 0 reviewed / 12 experimentally-verified | 12/83 为标记已验证比例，不是知识完成率 |
 | 个人 completed | 0 | 尚未评审 |
 | 实验验证报告 | 19（E01～E19） | 历史报告，非本轮重跑；E16～E19 新增于 2026-12-24 |
 
-> 2026-12-24 新增 4 个 Java 底层专题：class-loading、dynamic-proxy、bytecode、java-io（各 1 篇正文）。
+> 2026-12-24 新增 8 个专题：class-loading、dynamic-proxy、bytecode、java-io（各 1 篇正文）；spring-ioc、spring-aop-tx（E16 已验）、spring-boot-autoconfig、jdbc-hikari（E19 已验）。
 
 ## 使用
 

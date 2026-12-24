@@ -40,6 +40,10 @@
 | dynamic-proxy | draft | [动态代理与字节码增强](dynamic-proxy/dynamic-proxy-bytecode.md) |
 | bytecode | draft | [字节码与类文件结构](bytecode/bytecode-internals.md) |
 | java-io | draft | [Java IO 模型：BIO/NIO/AIO 与零拷贝](java-io/nio-io-models.md) |
+| spring-ioc | draft | [Spring IoC 容器与 BeanDefinition](spring-ioc/spring-ioc-container.md) |
+| spring-aop-tx | experimentally-verified | [Spring AOP 与声明式事务原理](spring-aop-tx/spring-aop-transaction.md)（E16） |
+| spring-boot-autoconfig | draft | [Spring Boot 自动配置与启动流程](spring-boot-autoconfig/spring-boot-autoconfiguration.md) |
+| jdbc-hikari | experimentally-verified | [JDBC 与 HikariCP 连接池](jdbc-hikari/jdbc-hikaricp.md)（E19） |
 
 ## 本模块 Gate
 
@@ -64,3 +68,7 @@
 - [dynamic-proxy](dynamic-proxy/README.md)
 - [bytecode](bytecode/README.md)
 - [java-io](java-io/README.md)
+- [spring-ioc](spring-ioc/README.md)
+- [spring-aop-tx](spring-aop-tx/README.md)
+- [spring-boot-autoconfig](spring-boot-autoconfig/README.md)
+- [jdbc-hikari](jdbc-hikari/README.md)
