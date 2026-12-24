@@ -1,6 +1,10 @@
 # system-design · 主题入口
 
-> 内容状态：planned。仅建立前置、学习顺序和验收入口，不表示已经学习或已有可运行实现。
+> 内容状态：draft（答辩正文已建，见 [system-design-qa](system-design-qa.md)）；个人答辩与评审仍待完成。
+
+## 正文
+
+- [system-design-qa](system-design-qa.md)
 
 ## 前置与顺序
 

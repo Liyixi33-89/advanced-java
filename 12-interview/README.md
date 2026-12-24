@@ -1,6 +1,6 @@
 # 高级面试与表达
 
-> 状态：**待建设**。目前只有索引，没有正文。
+> 状态：**6 个答辩专题正文已建**（draft，均追溯到仓库证据；个人答辩待评审）。
 
 ## 定位
 
@@ -14,14 +14,14 @@
 
 ## 主题索引
 
-| 主题 | 状态 |
-|---|---|
-| java-deep-dive | planned |
-| system-design | planned |
-| architecture-design | planned |
-| troubleshooting | planned |
-| project-defense | planned |
-| technical-decision | planned |
+| 主题 | 状态 | 正文 |
+|---|---|---|
+| java-deep-dive | draft | [Java 深度答辩题](java-deep-dive/java-deep-dive-qa.md) |
+| system-design | draft | [系统设计答辩题](system-design/system-design-qa.md) |
+| architecture-design | draft | [架构设计答辩题](architecture-design/architecture-design-qa.md) |
+| troubleshooting | draft | [排障答辩题](troubleshooting/troubleshooting-qa.md) |
+| project-defense | draft | [项目答辩题](project-defense/project-defense-qa.md) |
+| technical-decision | draft | [技术决策答辩题](technical-decision/technical-decision-qa.md) |
 
 ## 本模块 Gate
 
