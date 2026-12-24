@@ -1,10 +1,10 @@
 ---
 topic-id: distributed-lock-fencing
 stage: L-P3
-status: draft
+status: experimentally-verified
 target-level: L4
-evidence: theory + experiment
-env: 概念与单 JVM 模型；相关实验 E11
+evidence: theory + experiment（E11 + E20 真实 Redis 锁）
+env: 概念与单 JVM 模型（E11）；真实 Redis 6379 + Jedis 3.8.0（E20）
 prerequisites:
 
   - ../README.md
@@ -78,9 +78,11 @@ updated: 2026-12-21
 
 ## 验收
 
-- 资产：E11 单 JVM fencing 模型已 PASS；真实分区与共识未做。
+- 资产：E11 单 JVM fencing 模型已 PASS；**E20 真实 Redis 锁正确性已 PASS**；真实分区与共识未做。
 - 个人：能解释“为什么客户端自觉不够”，并在 DB 层设计 token 校验 SQL。
 
 ## 演进与复盘
 
-遗留：需在真实 etcd/Redis 上做双 Leader/主从切换实验；未测锁续期与 GC 停顿。
+E20 已在真实 Redis（6379，Jedis 3.8.0）验证：`SET NX PX` 互斥（并发仅 1 个成功）；Lua 比对 value 后解锁（旧持有者延迟解锁 `deleted=0`，不误删他人锁）；锁过期 + 新持有者接管后，资源侧 fencing 拒绝旧 token 写入（`writeA=false`）；**对照组**：无 fencing 时旧写入成功覆盖新值；续期 `PEXPIRE` 延长持有且他人拿不到。证据见 [E20](../../10-projects/project-04-performance-lab/e20-redis-lock/verification.md)。
+
+遗留：需在真实 Redis 主从切换下验证丢锁/双持；未做 Redlock；未测高并发锁性能。

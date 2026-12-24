@@ -1,4 +1,4 @@
-# 性能实验室实验路线（E01～E19）
+# 性能实验室实验路线（E01～E20）
 
 > 每个实验必须按 **预测 → 实现 → 测试 → 观测 → 结果 → 复盘** 闭环，不能把简单 Demo 的执行时间当作生产压测数据。
 > 2026-12-18 状态：E01～E12 均已在本地真实运行并通过行为断言；2026-12-22 新增 E13（Kafka 多副本与 broker 宕机演练）PASS。资产 PASS，个人能力待评审。依赖集群的实验（E08 MySQL、E09 Redis、E10/E13 Kafka）使用本机真实服务/临时实例，边界见各自 verification.md。
@@ -24,6 +24,7 @@
 | E17 | MySQL MVCC 与隔离级别 | RC/RR 快照、当前读、FOR UPDATE、幻读 | PASS（MySQL 8.0.45 双连接） | [e17-mysql-mvcc](e17-mysql-mvcc/README.md) / [报告](e17-mysql-mvcc/verification.md) |
 | E18 | MySQL 死锁与锁等待 | 加锁顺序、1213 死锁、1205 超时、唯一键等待、死锁日志 | PASS（MySQL 8.0.45） | [e18-mysql-deadlock](e18-mysql-deadlock/README.md) / [报告](e18-mysql-deadlock/verification.md) |
 | E19 | HikariCP 连接池耗尽与恢复 | 借连接超时、泄漏耗尽、归还恢复、MXBean | PASS（HikariCP 5.0.1 + MySQL） | [e19-hikari-pool](e19-hikari-pool/README.md) / [报告](e19-hikari-pool/verification.md) |
+| E20 | Redis 分布式锁正确性 | SET NX PX 互斥、Lua 校验解锁、fencing 拒旧持有者、续期 | PASS（Redis 6379 + Jedis 3.8.0） | [e20-redis-lock](e20-redis-lock/README.md) / [报告](e20-redis-lock/verification.md) |
 
 统一验证入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e02-e12.ps1`（E10 需要 Kafka 9092，E08 需要 MySQL 13306，E09 需要 Redis 6379；依赖缺失标记 BLOCKED）。
 E13 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e13-kafka-replicas.ps1`（脚本自启 3 节点 KRaft，不依赖 9092）。
@@ -32,6 +33,7 @@ E15 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/ve
 E16 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e16-spring-tx.ps1`（依赖 MySQL 13306 与 m2 的 Spring 6.1.6）。
 E17/E18 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e17-e18-mysql.ps1`（依赖 MySQL 13306）。
 E19 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e19-hikari.ps1`（依赖 MySQL 13306）。
+E20 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e20-redis-lock.ps1`（依赖 Redis 6379）。
 
 ## 统一实验契约
 
