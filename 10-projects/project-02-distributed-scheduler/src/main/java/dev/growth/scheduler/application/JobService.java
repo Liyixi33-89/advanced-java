@@ -104,10 +104,19 @@ public class JobService {
     /** Worker 回报结果（RUNNING→SUCCESS/FAILED）；重复回报返回 false（幂等）。 */
     @Transactional
     public boolean report(String execId, int status, String errorMsg) {
+        return report(execId, status, errorMsg, null);
+    }
+
+    /**
+     * Worker 回报结果并校验归属：传入 workerId 时，只接受当前持有该执行的 Worker；
+     * 重派后旧 Worker 的迟到回报会被拒绝（返回 false）。
+     */
+    @Transactional
+    public boolean report(String execId, int status, String errorMsg, String workerId) {
         if (status != STATUS_SUCCESS && status != STATUS_FAILED) {
             throw new BizException("1001", "非法终态状态");
         }
-        return repository.finish(execId, status, errorMsg);
+        return repository.finish(execId, status, errorMsg, workerId);
     }
 
     /** 超时回收：把 RUNNING 且 start_time 早于 now-timeout 的执行标记为 TIMEOUT。 */

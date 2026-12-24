@@ -45,7 +45,7 @@ public class JobController {
 
     public record ClaimRequest(String execId, String workerId) { }
 
-    public record ReportRequest(String execId, Integer status, String errorMsg) { }
+    public record ReportRequest(String execId, Integer status, String errorMsg, String workerId) { }
 
     public record CampaignRequest(String nodeId) { }
 
@@ -102,7 +102,7 @@ public class JobController {
     @PostMapping("/internal/report")
     public ApiResult<Map<String, Object>> report(@RequestBody ReportRequest request) {
         boolean accepted = jobService.report(request.execId(), request.status(),
-                request.errorMsg() == null ? "" : request.errorMsg());
+                request.errorMsg() == null ? "" : request.errorMsg(), request.workerId());
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("execId", request.execId());
         out.put("accepted", accepted);

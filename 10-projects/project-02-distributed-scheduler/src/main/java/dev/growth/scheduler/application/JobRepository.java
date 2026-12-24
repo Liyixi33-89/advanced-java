@@ -50,22 +50,37 @@ public class JobRepository {
     public Map<String, Object> findExecution(String execId) {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT exec_id, job_id, job_key, shard_index, planned_fire_time, worker_id, status, retry_count, " +
-                        "start_time, end_time, error_msg FROM job_execution WHERE exec_id = ?", execId);
+                        "attempt, cancel_requested, start_time, end_time, error_msg FROM job_execution WHERE exec_id = ?", execId);
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    /** 领取执行租约：仅 WAITING(0) 可被领取；返回是否成功。 */
+    /** 领取执行租约：仅 WAITING(0) 可被领取；每次领取 attempt+1；返回是否成功。 */
     public boolean claim(String execId, String workerId) {
-        int rows = jdbc.update("UPDATE job_execution SET status = 1, worker_id = ?, start_time = NOW(3) " +
-                "WHERE exec_id = ? AND status = 0", workerId, execId);
+        int rows = jdbc.update("UPDATE job_execution SET status = 1, worker_id = ?, attempt = attempt + 1, " +
+                "start_time = NOW(3) WHERE exec_id = ? AND status = 0", workerId, execId);
         return rows == 1;
     }
 
-    /** 报告结果：仅 RUNNING(1) 可收敛；重复回报被拒绝（幂等）。 */
-    public boolean finish(String execId, int status, String errorMsg) {
+    /**
+     * 报告结果：仅 RUNNING(1) 且 worker_id 匹配可收敛；重复回报被拒绝（幂等）。
+     * workerId 为空时不做归属校验（兼容旧调用）；传了 workerId 则要求是当前持有者。
+     */
+    public boolean finish(String execId, int status, String errorMsg, String workerId) {
+        if (workerId == null || workerId.isBlank()) {
+            int rows = jdbc.update("UPDATE job_execution SET status = ?, end_time = NOW(3), error_msg = ? " +
+                    "WHERE exec_id = ? AND status = 1", status, errorMsg == null ? "" : errorMsg, execId);
+            return rows == 1;
+        }
         int rows = jdbc.update("UPDATE job_execution SET status = ?, end_time = NOW(3), error_msg = ? " +
-                "WHERE exec_id = ? AND status = 1", status, errorMsg == null ? "" : errorMsg, execId);
+                "WHERE exec_id = ? AND status = 1 AND worker_id = ?", status, errorMsg == null ? "" : errorMsg,
+                execId, workerId);
         return rows == 1;
+    }
+
+    /** 重派/重试把执行放回 WAITING：清空 worker_id 与 attempt（下次 claim 重新计数）。 */
+    public int releaseToWaiting(String execId) {
+        return jdbc.update("UPDATE job_execution SET status = 0, worker_id = '', attempt = 0, " +
+                "start_time = NULL, end_time = NULL WHERE exec_id = ? AND status IN (0,1,3,4)", execId);
     }
 
     public int markTimedOut(String execId, LocalDateTime timeoutBefore) {

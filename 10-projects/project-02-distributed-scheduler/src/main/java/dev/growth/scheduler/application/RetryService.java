@@ -53,7 +53,8 @@ public class RetryService {
             if (rows == 0) {
                 continue;
             }
-            jdbc.update("UPDATE job_execution SET status = 0, worker_id = '', retry_count = retry_count + 1, " +
+            jdbc.update("UPDATE job_execution SET status = 0, worker_id = '', attempt = 0, " +
+                    "retry_count = retry_count + 1, cancel_requested = 0, " +
                     "start_time = NULL, end_time = NULL WHERE exec_id = ? AND status IN (3,4)", execId);
             processed++;
         }
@@ -90,8 +91,8 @@ public class RetryService {
         List<String> released = new java.util.ArrayList<>();
         for (Map<String, Object> row : stale) {
             String execId = String.valueOf(row.get("exec_id"));
-            int rows = jdbc.update("UPDATE job_execution SET status = 0, worker_id = '', start_time = NULL " +
-                    "WHERE exec_id = ? AND status IN (0,1)", execId);
+            int rows = jdbc.update("UPDATE job_execution SET status = 0, worker_id = '', attempt = 0, " +
+                    "cancel_requested = 0, start_time = NULL WHERE exec_id = ? AND status IN (0,1)", execId);
             if (rows == 1) {
                 jdbc.update("INSERT IGNORE INTO retry_queue(exec_id, retry_at, retry_count, reason, status) " +
                         "VALUES (?, NOW(3), 0, 'worker-offline', 0)", execId);

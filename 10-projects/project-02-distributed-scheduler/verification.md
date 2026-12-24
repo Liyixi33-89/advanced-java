@@ -76,9 +76,30 @@ Tests run: 21, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
+## S-P3 attempt 模型与 Worker 归属（2026-12-24）
+
+- `job_execution` 增加 `attempt`（每次 claim 递增，WAITING 时为 0）与 `cancel_requested`（移入 `schema.sql`，去掉运行时 ALTER）。
+- `JobService.report(execId, status, errorMsg, workerId)`：传 workerId 时只接受当前持有者；重派后旧 Worker 的迟到回报被拒绝（返回 false，状态保持 RUNNING）。
+- `CooperativeCancelService.acknowledgeCancel(execId, workerId)` 同样校验持有者；不传 workerId 保持旧语义兼容。
+- 重试回到 WAITING / 宕机重派时重置 `attempt` 与 `cancel_requested`。
+- 接口 `POST /api/internal/report` 的 `ReportRequest` 增加可选 `workerId`。
+- 新增 `AttemptFencingTest` 4 项：attempt 递增与重置、重派后旧 Worker 回报被拒、非持有者不能确认取消、不传 workerId 兼容。
+
+## S-P3 测试结果（2026-12-24 复核）
+
+```text
+Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0 -- AttemptFencingTest
+Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0 -- EtcdLeaderElectorTest
+Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0 -- JobServiceTest
+Tests run: 5,  Failures: 0, Errors: 0, Skipped: 0 -- RetryAndShardTest
+Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0 -- Spark3Test
+Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
 ## 局限（未做）
 
 - 项目测试使用单节点 etcd，未做真实网络分区或双 Leader 演练。
 - 有分片分配与重平衡、Worker 拉取、重试领取和离线重派接口；无 Cron 调度、Worker 执行和协作停止循环。
-- claim/report 条件更新不区分执行 attempt；未证明重派后旧结果被拒或外部副作用不重复。
+- Worker 归属校验只覆盖 report / acknowledgeCancel；外部副作用不重复需要业务侧幂等键配合，本仓库未验证。
 - 无指标/告警与压测。
