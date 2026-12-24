@@ -44,6 +44,8 @@
 | spring-aop-tx | experimentally-verified | [Spring AOP 与声明式事务原理](spring-aop-tx/spring-aop-transaction.md)（E16） |
 | spring-boot-autoconfig | draft | [Spring Boot 自动配置与启动流程](spring-boot-autoconfig/spring-boot-autoconfiguration.md) |
 | jdbc-hikari | experimentally-verified | [JDBC 与 HikariCP 连接池](jdbc-hikari/jdbc-hikaricp.md)（E19） |
+| network-tcp | draft | [TCP/HTTP 与网络故障排查](network-tcp/tcp-http-troubleshooting.md) |
+| linux-os | draft | [Linux 与操作系统基础](linux-os/linux-os-basics.md) |
 
 ## 本模块 Gate
 
@@ -72,3 +74,5 @@
 - [spring-aop-tx](spring-aop-tx/README.md)
 - [spring-boot-autoconfig](spring-boot-autoconfig/README.md)
 - [jdbc-hikari](jdbc-hikari/README.md)
+- [network-tcp](network-tcp/README.md)
+- [linux-os](linux-os/README.md)
