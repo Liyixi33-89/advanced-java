@@ -32,15 +32,17 @@ public class WorkerExecutor {
     private final JobService jobService;
     private final CooperativeCancelService cancelService;
     private final RetryService retryService;
+    private final dev.growth.scheduler.common.SchedulerMetrics metrics;
     private final int pollIntervalMs;
     private volatile boolean running;
 
     public WorkerExecutor(JdbcTemplate jdbc, JobService jobService, CooperativeCancelService cancelService,
-                          RetryService retryService) {
+                          RetryService retryService, dev.growth.scheduler.common.SchedulerMetrics metrics) {
         this.jdbc = jdbc;
         this.jobService = jobService;
         this.cancelService = cancelService;
         this.retryService = retryService;
+        this.metrics = metrics;
         this.pollIntervalMs = 100;
     }
 
@@ -63,6 +65,7 @@ public class WorkerExecutor {
     public Map<String, Object> executeOne(String workerId, String jobKey) {
         Map<String, Object> task = jobService.pullTask(workerId, jobKey);
         if (task == null) {
+            metrics.inc("worker.pull_empty");
             return null;
         }
         return execute(workerId, task);
@@ -70,6 +73,7 @@ public class WorkerExecutor {
 
     /** 执行已领取的任务（供测试与轮询循环复用）。 */
     public Map<String, Object> execute(String workerId, Map<String, Object> task) {
+        metrics.inc("worker.executed");
         String execId = String.valueOf(task.get("exec_id"));
         String key = String.valueOf(task.get("job_key"));
         Map<String, Object> job = jobService.findJobRaw(key);
@@ -115,6 +119,14 @@ public class WorkerExecutor {
         }
         result.put("costMs", costMs);
         result.put("outcome", outcome);
+        String status = String.valueOf(result.get("status"));
+        switch (status) {
+            case "SUCCESS" -> metrics.inc("worker.success");
+            case "FAILED", "TIMEOUT" -> metrics.inc("worker.failed");
+            case "CANCELED" -> metrics.inc("worker.canceled");
+            case "REPORT_REJECTED", "ACK_REJECTED" -> metrics.inc("worker.report_rejected");
+            default -> { }
+        }
         return result;
     }
 

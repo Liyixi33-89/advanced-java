@@ -27,16 +27,29 @@ public class SchedulerLoopJob {
     private final CronScheduler cronScheduler;
     private final WorkerExecutor workerExecutor;
     private final EtcdLeaderElector elector;
+    private final dev.growth.scheduler.coordination.LeaderLeaseKeeper leaseKeeper;
     private final String workerId;
 
     public SchedulerLoopJob(CronScheduler cronScheduler, WorkerExecutor workerExecutor,
                             EtcdLeaderElector elector,
+                            dev.growth.scheduler.coordination.LeaderLeaseKeeper leaseKeeper,
                             @Value("${scheduler.loop.worker-id:}") String workerId) {
         this.cronScheduler = cronScheduler;
         this.workerExecutor = workerExecutor;
         this.elector = elector;
+        this.leaseKeeper = leaseKeeper;
         this.workerId = workerId == null || workerId.isBlank()
                 ? "worker-" + java.util.UUID.randomUUID().toString().substring(0, 8) : workerId;
+    }
+
+    /** Leader 租约续期 + 失效重选：etcd 不可用导致续约失败后自动停调度。 */
+    @Scheduled(fixedDelayString = "${scheduler.loop.lease-interval-ms:2000}")
+    public void leaseTick() {
+        try {
+            leaseKeeper.tick();
+        } catch (RuntimeException e) {
+            log.warn("lease tick failed: {}", e.getMessage());
+        }
     }
 
     /** Leader 调度循环：只有 Leader 节点才触发 cron。 */

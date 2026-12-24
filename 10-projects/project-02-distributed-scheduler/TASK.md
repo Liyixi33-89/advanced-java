@@ -40,10 +40,11 @@
 - [x] 协作取消请求、检查与确认（已接入 `WorkerExecutor` 的 SLEEP handler，安全停止点每 50ms 检查）
 - [x] 一致性哈希分片重平衡原型
 - [x] [E14](../project-04-performance-lab/e14-etcd-quorum/verification.md) 独立进程启停验证 quorum；不等于网络隔离
+- [x] Leader 租约续期循环（`LeaderLeaseKeeper` + `SchedulerLoopJob.leaseTick`）+ 续约失败标记失去 Leader
+- [x] etcd 不可用停调度演练（租约过期 → `CronScheduler` 不触发；`EtcdDownAndMetricsTest`）
+- [x] 可观测性指标（`SchedulerMetrics` + `GET /api/metrics`：cron/worker/leader 计数）
 - [ ] 真实网络分区及少数派停调度、旧任期写拒绝演练
 - [ ] 压测：触发吞吐/精度/内存
-- [ ] etcd 不可用停调度演练
-- [ ] 可观测性指标
 
 ## S-P4（未开始）
 

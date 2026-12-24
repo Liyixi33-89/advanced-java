@@ -120,10 +120,33 @@ Tests run: 35, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
+## S-P3 Leader 租约续期 + etcd 不可用停调度 + 可观测性（2026-12-24）
+
+- **`LeaderLeaseKeeper`**：当前是 Leader 时调 `EtcdLeaderElector.keepAlive()` 续约；续约失败 → 记 `leader.keepalive_failed` 并标记失去 Leader；非 Leader 时自动竞选（`auto-campaign`，成功记 `leader.recampaign`）。`holdsLease()` 在超 TTL 未续约时返回 false。
+- **`SchedulerLoopJob.leaseTick()`**：每 2s 续约（`scheduler.loop.lease-interval-ms`）。
+- **etcd 不可用停调度**：`CronScheduler.tick` 增加 `holdsLease()` 检查——租约失效（etcd 不可达/续约失败超 TTL）后 `notLeader=true`，不触发任何新执行（`EtcdDownAndMetricsTest` 验证：租约过期后 `job_execution` 行数为 0）。
+- **可观测性 `SchedulerMetrics` + `GET /api/metrics`**：`cron.tick/triggered/skipped/not_leader`、`worker.executed/success/failed/canceled/pull_empty/report_rejected`、`leader.keepalive_ok/keepalive_failed/recampaign`。
+- 修复：`LeaderLeaseKeeper.nodeId` 与测试竞选节点不一致（测试用硬编码 `"test-node"` 导致 `holdsLease` 判定失败）→ 测试统一用 `leaseKeeper.nodeId()` 并续约一次。
+- 新增 `EtcdDownAndMetricsTest` 6 项：续约成功计数、租约过期停调度（不产生执行）、续约后续调度恢复、非 Leader 自动竞选、Worker 结果/空拉取计数、Cron 触发/跳过计数。
+
+## S-P3 测试结果（2026-12-24 最终复核）
+
+```text
+Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0 -- AttemptFencingTest
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 -- CronAndWorkerLoopTest
+Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0 -- EtcdDownAndMetricsTest
+Tests run: 2,  Failures: 0, Errors: 0, Skipped: 0 -- EtcdLeaderElectorTest
+Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0 -- JobServiceTest
+Tests run: 5,  Failures: 0, Errors: 0, Skipped: 0 -- RetryAndShardTest
+Tests run: 7,  Failures: 0, Errors: 0, Skipped: 0 -- Spark3Test
+Tests run: 41, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
 ## 局限（未做）
 
-- 项目测试使用单节点 etcd，未做真实网络分区或双 Leader 演练。
+- 项目测试使用单节点 etcd，未做真实网络分区或双 Leader 演练；etcd 不可用停调度用「租约过期」模拟，不是真实断网。
 - Cron 的日与周同时受限按 AND 处理（与 Quartz OR 语义不同）；时区未支持（固定本地时区）。
 - Worker 只有 `LOG`/`FAIL`/`SLEEP` 三个演示 handler，无真实业务 handler。
 - Worker 归属校验只覆盖 report / acknowledgeCancel；外部副作用不重复需要业务侧幂等键配合，本仓库未验证。
-- 无指标/告警与压测。
+- 指标为内存计数（`/api/metrics`），未接 Micrometer；无告警与压测。

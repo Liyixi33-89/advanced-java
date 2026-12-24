@@ -6,6 +6,7 @@ import dev.growth.scheduler.application.JobService;
 import dev.growth.scheduler.application.WorkerExecutor;
 import dev.growth.scheduler.coordination.EtcdLeaderElector;
 import dev.growth.scheduler.coordination.FenceStore;
+import dev.growth.scheduler.coordination.LeaderLeaseKeeper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,7 @@ class CronAndWorkerLoopTest {
     @Autowired private CronScheduler cronScheduler;
     @Autowired private WorkerExecutor workerExecutor;
     @Autowired private EtcdLeaderElector elector;
+    @Autowired private LeaderLeaseKeeper leaseKeeper;
     @Autowired private FenceStore fenceStore;
 
     @BeforeEach
@@ -45,8 +47,9 @@ class CronAndWorkerLoopTest {
         fenceStore.clearAll();
         // 确保本节点成为 leader（测试后清理）
         elector.resign();
-        long token = elector.campaign("test-node");
+        long token = elector.campaign(leaseKeeper.nodeId());
         assertTrue(token > 0, "campaign must succeed with etcd running");
+        leaseKeeper.tick(); // 续约一次，确保租约有效
     }
 
     @Test

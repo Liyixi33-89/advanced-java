@@ -26,14 +26,20 @@ public class CronScheduler {
     private final JdbcTemplate jdbc;
     private final JobService jobService;
     private final EtcdLeaderElector elector;
+    private final dev.growth.scheduler.coordination.LeaderLeaseKeeper leaseKeeper;
+    private final dev.growth.scheduler.common.SchedulerMetrics metrics;
     private final int misfireWindowSeconds;
 
     public CronScheduler(JdbcTemplate jdbc, JobService jobService, EtcdLeaderElector elector,
+                         dev.growth.scheduler.coordination.LeaderLeaseKeeper leaseKeeper,
+                         dev.growth.scheduler.common.SchedulerMetrics metrics,
                          @org.springframework.beans.factory.annotation.Value(
                                  "${scheduler.cron.misfire-window-seconds:60}") int misfireWindowSeconds) {
         this.jdbc = jdbc;
         this.jobService = jobService;
         this.elector = elector;
+        this.leaseKeeper = leaseKeeper;
+        this.metrics = metrics;
         this.misfireWindowSeconds = Math.max(0, Math.min(misfireWindowSeconds, MAX_MISFIRE_WINDOW_SECONDS));
     }
 
@@ -43,7 +49,10 @@ public class CronScheduler {
      */
     public Map<String, Object> tick(LocalDateTime now) {
         Map<String, Object> out = new LinkedHashMap<>();
-        if (!elector.isLeader(elector.nodeId()) || elector.fenceToken() <= 0) {
+        metrics.inc("cron.tick");
+        // 租约必须仍有效（etcd 不可用导致续约失败后，不再触发新的调度）
+        if (!elector.isLeader(elector.nodeId()) || elector.fenceToken() <= 0 || !leaseKeeper.holdsLease()) {
+            metrics.inc("cron.not_leader");
             out.put("notLeader", true);
             out.put("triggered", List.of());
             return out;
@@ -87,6 +96,8 @@ public class CronScheduler {
         out.put("notLeader", false);
         out.put("triggered", triggered);
         out.put("skipped", skipped);
+        metrics.add("cron.triggered", triggered.size());
+        metrics.add("cron.skipped", skipped);
         return out;
     }
 

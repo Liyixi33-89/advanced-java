@@ -21,18 +21,21 @@ public class JobController {
     private final dev.growth.scheduler.application.RetryService retryService;
     private final dev.growth.scheduler.application.CooperativeCancelService cooperativeCancelService;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final dev.growth.scheduler.common.SchedulerMetrics schedulerMetrics;
 
     public JobController(JobService jobService, EtcdLeaderElector elector,
                          dev.growth.scheduler.application.ShardService shardService,
                          dev.growth.scheduler.application.RetryService retryService,
                          dev.growth.scheduler.application.CooperativeCancelService cooperativeCancelService,
-                         org.springframework.jdbc.core.JdbcTemplate jdbc) {
+                         org.springframework.jdbc.core.JdbcTemplate jdbc,
+                         dev.growth.scheduler.common.SchedulerMetrics schedulerMetrics) {
         this.jobService = jobService;
         this.elector = elector;
         this.shardService = shardService;
         this.retryService = retryService;
         this.cooperativeCancelService = cooperativeCancelService;
         this.jdbc = jdbc;
+        this.schedulerMetrics = schedulerMetrics;
     }
 
     public record CreateJobRequest(String jobKey, String name, String handlerType, String handlerParam,
@@ -221,5 +224,14 @@ public class JobController {
     @GetMapping("/internal/cancel/{execId}")
     public ApiResult<Map<String, Object>> cancelStatus(@PathVariable String execId) {
         return ApiResult.ok(cooperativeCancelService.status(execId));
+    }
+
+    /** S-P3 观测接口：Cron/Worker/Leader 续约计数。 */
+    @GetMapping("/metrics")
+    public ApiResult<Map<String, Object>> metrics() {
+        Map<String, Object> out = new LinkedHashMap<>(schedulerMetrics.snapshot());
+        out.put("leader", elector.isLeader(elector.nodeId()));
+        out.put("fenceToken", elector.fenceToken());
+        return ApiResult.ok(out);
     }
 }
