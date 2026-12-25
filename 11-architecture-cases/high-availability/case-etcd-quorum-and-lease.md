@@ -79,7 +79,21 @@ sequenceDiagram
 - **待改进**：真实网络分区（iptables/网络隔离）演练；多节点 etcd 集群下的双 Leader 演练；Worker 业务 handler。
 - **可迁移结论**：选主 ≠ 安全，安全边界在存储侧条件更新（fencing token）。
 
+## 补充证据：真实网络分区（E24，2026-12-25）
+
+E14 用「kill 进程」模拟节点不可用；E24 在 WSL2 内用 **iptables 阻断端口**（节点进程仍活）做真实网络分区：
+
+| 结果 | 证据 |
+|---|---|
+| 被隔离 node1 无法竞选/写入（token=0） | E24 `isolatedNodeCannotCampaign` |
+| 租约 TTL 到期后多数派 node2 重新竞选成功（tokenB=4 > tokenA=2） | `majorityReelectsAfterLeaseExpiry` |
+| 再隔离 node2 → 1/3 少数派不可写 | `minorityNodeCannotCampaign` |
+| 解除分区 → 恢复 3/3 → 再次竞选成功（token=6） | `quorumRestored` |
+| 无 quorum 时 etcd 自身 `/health` 也报不健康 | 观测注意点 |
+
+结论：网络分区不等于进程宕机，**租约 + 多数派 + 存储侧 fencing** 是安全边界；调度侧 `LeaderLeaseKeeper` + `holdsLease()` 停调度正基于此。
+
 ## 关联
 
-- [E14 etcd quorum](../../10-projects/project-04-performance-lab/e14-etcd-quorum/verification.md)
+- [E14 etcd quorum](../../10-projects/project-04-performance-lab/e14-etcd-quorum/verification.md)、[E24 真实网络分区](../../10-projects/project-04-performance-lab/e24-etcd-network-partition/verification.md)
 - [调度项目](../../10-projects/project-02-distributed-scheduler/README.md)、[ADR-007](../../decisions/ADR-007-scheduler-coordination.md)
