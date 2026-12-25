@@ -36,7 +36,8 @@
 - [x] 长轮询并发压测（200 并发：线程数 6→8 不线性增长、唤醒延迟 247ms；进程内微基准）
 - [x] 可观测性指标（`ConfigMetrics` + `GET /api/configs/metrics`：长轮询活跃/唤醒/超时、发布数、Redis 降级数）
 - [x] Redis 宕机演练（`publish` 降级返回 false 不阻塞；本地长轮询仍唤醒）
-- [ ] HTTP 连接级压测（配置读取 QPS、DeferredResult 连接数）与跨实例丢通知版本追赶
+- [x] HTTP 连接级压测（200 并发 pull 1467ms、100 并发长轮询 6082ms、线程 254→248；见 [HTTP_LOAD.md](HTTP_LOAD.md)）
+- [ ] 跨实例丢通知版本追赶（Redis Pub/Sub 丢失后客户端如何收敛到最新版本）
 
 ## C-P4（未开始）
 

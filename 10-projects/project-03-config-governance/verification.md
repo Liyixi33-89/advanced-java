@@ -101,10 +101,23 @@ Tests run: 40, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
+## C-P3 HTTP 连接级压测（2026-12-25，真实服务器）
+
+见 [HTTP_LOAD.md](HTTP_LOAD.md)。脚本 `tools/e25-config-http-load.ps1` 启动真实配置中心（18081）+ 临时 MySQL（13306）：
+
+| 指标 | 实测 |
+|---|---|
+| 200 并发 `GET /api/configs/pull` | 200/200 成功，1467ms |
+| 100 并发 `POST /api/configs/listener`（长轮询 waitMs=3000，独立 session + CSRF） | 100/100 成功，6082ms |
+| 服务线程数 | 254 → 248（挂起不占业务线程） |
+| 认证 | Basic + CSRF 每请求轮换（save 后 publish 必须重取 token） |
+
+结论：真实 HTTP 层下并发读取与长轮询均正常，长轮询挂起不随并发新增线程。
+
 ## 局限（未做）
 
-- 有 Redis Pub/Sub 与 `DeferredResult` HTTP 长轮询；未验证跨实例丢通知后版本追赶、断线清理及高并发容量（压测为进程内 200 连接微基准，不是 HTTP 连接级压测）。
+- 有 Redis Pub/Sub 与 `DeferredResult` HTTP 长轮询；未验证跨实例丢通知后版本追赶、断线清理（HTTP 压测为无变更超时返回，未测发布唤醒的 HTTP 级表现）。
 - 有灰度、分批及手动中止，未验证并发推进与基于健康信号的自动回滚。
 - HTTP 身份与资源归属已验证；审计全面覆盖、只追加约束和生产身份服务仍待完成。
 - 有客户端上报及版本分布，离线与滞后判定仍待验证。
-- 指标为内存计数（`/api/configs/metrics`），未接 Micrometer/Prometheus。
+- 指标为内存计数（`/api/configs/metrics`），未接 Micrometer/Prometheus；HTTP 压测为单机微基准，非容量结论。
