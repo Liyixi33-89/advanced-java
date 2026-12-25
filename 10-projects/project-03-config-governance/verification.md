@@ -124,6 +124,16 @@ BUILD SUCCESS
 - `ListenRequest` 增加可选字段 `version`；`POST /api/configs/listener` 透传；指标新增 `longpoll.catch_up`。
 - 新增 `ConfigCp3VersionCatchUpTest` 4 项：落后 version 立即追赶（不等 5s，elapsed<1.5s）、客户端带旧 md5/version 在丢通知后收敛到 v2、version 一致不追赶并等事件、null version 保持旧行为。
 
+## E27 指标接 Micrometer + Prometheus（2026-12-25）
+
+- `pom.xml` 增加 `spring-boot-starter-actuator` + `io.micrometer:micrometer-registry-prometheus`（BOM 1.12.5）。
+- `application.yml` 暴露 `prometheus` 端点（`health,info,metrics,prometheus`）+ 通用标签 `application=config-governance`。
+- `ConfigMetrics` 桥接 Micrometer：`inc/add` → `Counter`（`.` 保留，Micrometer 导出时转 `_total`）；`config.longpoll.active` Gauge；内存计数与 `/api/configs/metrics` 保留不变。
+- `ConfigSecurity` 显式放行：`/actuator/health` 匿名、`/actuator/prometheus` **需认证**（`anyRequest().denyAll()` 仍然拦截其它路径）。
+- 新增 `ConfigPrometheusEndpointTest`（`@AutoConfigureObservability`）：断言 JVM 指标、`application` 标签、`longpoll_catch_up_total`、`config_longpoll_active`、`hikaricp_connections`。
+- 配置全量 45 项（新增 1 项）。
+- 关键：Spring Boot 3 测试默认禁用 observability 导出（`management.defaults.metrics.export.enabled=false`）→ 必须 `@AutoConfigureObservability`，否则 `/actuator/prometheus` 404。
+
 ## 局限（未做）
 
 - 有 Redis Pub/Sub 与 `DeferredResult` HTTP 长轮询；未验证跨实例丢通知后版本追赶、断线清理（HTTP 压测为无变更超时返回，未测发布唤醒的 HTTP 级表现）。

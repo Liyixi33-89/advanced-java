@@ -17,6 +17,18 @@ spring:
 server:
   port: ${SERVER_PORT:8081}
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    tags:
+      application: config-governance
+
 config:
   long-poll:
     default-wait-ms: ${LONG_POLL_WAIT_MS:30000}

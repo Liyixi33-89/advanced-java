@@ -17,6 +17,18 @@ spring:
 server:
   port: ${SERVER_PORT:8082}
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    tags:
+      application: distributed-scheduler
+
 scheduler:
   etcd:
     endpoints: ${ETCD_ENDPOINTS:http://127.0.0.1:2379}

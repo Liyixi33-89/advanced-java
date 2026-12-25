@@ -46,6 +46,9 @@ public class ConfigSecurity {
     SecurityFilterChain configSecurityFilterChain(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
+                        // 探活匿名可访问；指标（Prometheus 抓取）需要认证，不向匿名暴露
+                        .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers("/actuator/prometheus").authenticated()
                         .requestMatchers("/api/configs", "/api/configs/**").authenticated()
                         .anyRequest().denyAll())
                 .httpBasic(Customizer.withDefaults())

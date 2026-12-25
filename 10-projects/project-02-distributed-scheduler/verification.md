@@ -152,6 +152,14 @@ BUILD SUCCESS
   - 并发触发同一任务（8 线程 × 4 分片）：唯一键去重，仅 4 条执行记录。
 - 调度全量测试 41 → 43 项。
 
+## E27 指标接 Micrometer + Prometheus（2026-12-25）
+
+- `pom.xml` 增加 `spring-boot-starter-actuator` + `io.micrometer:micrometer-registry-prometheus`（BOM 1.12.5）。
+- `application.yml` 暴露 `prometheus` 端点 + 通用标签 `application=distributed-scheduler`。
+- `SchedulerMetrics` 桥接 Micrometer：`inc/add` → `Counter`（`cron.triggered` → `cron_triggered_total`、`worker.success` → `worker_success_total` 等）；内存计数与 `/api/metrics` 保留不变。
+- 新增 `SchedulerPrometheusEndpointTest`（`@AutoConfigureObservability`）：断言 JVM 指标、`application` 标签、`worker_success_total`、`cron_triggered_total`、`hikaricp_connections`。
+- 调度全量 44 项（新增 1 项）。
+
 ## 局限（未做）
 
 - 项目测试使用单节点 etcd，未做真实网络分区或双 Leader 演练；etcd 不可用停调度用「租约过期」模拟，不是真实断网。
