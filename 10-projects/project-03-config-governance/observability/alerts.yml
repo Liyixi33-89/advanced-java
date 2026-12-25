@@ -1,0 +1,72 @@
+# E28 配置中心告警规则（Prometheus alerting rules，语法由 promtool check rules 校验）
+groups:
+  - name: config-governance
+    interval: 15s
+    rules:
+      # 抓取失败（配置中心不可达）
+      - alert: ConfigCenterDown
+        expr: up{job="config-governance"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service: config-governance
+        annotations:
+          summary: "配置中心不可达"
+          description: "Prometheus 连续 30s 抓取 config-governance 失败（up=0）"
+
+      # 长轮询挂起数接近客户端上限（默认 Tomcat maxConnections 8192 的 80%）
+      - alert: ConfigLongPollHigh
+        expr: config_longpoll_active > 1600
+        for: 1m
+        labels:
+          severity: warning
+          service: config-governance
+        annotations:
+          summary: "长轮询挂起数过高"
+          description: "config_longpoll_active={{ $value }}，超过阈值 1600，可能连接/线程耗尽"
+
+      # 长轮询超时比例过高（说明发布通知大量丢失，只能靠超时返回）
+      - alert: ConfigLongPollTimeoutRatioHigh
+        expr: |
+          sum(rate(longpoll_timeout_total[1m])) /
+          clamp_min(sum(rate(longpoll_started_total[1m])), 1) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+          service: config-governance
+        annotations:
+          summary: "长轮询超时比例过高"
+          description: "超时/开始 > 50% 持续 2m，检查发布通知（Redis Pub/Sub）与版本追赶"
+
+      # 版本追赶频繁触发（客户端反复落后 → 通知链路可疑）
+      - alert: ConfigVersionCatchUpHigh
+        expr: sum(rate(longpoll_catch_up_total[5m])) > 5
+        for: 5m
+        labels:
+          severity: warning
+          service: config-governance
+        annotations:
+          summary: "版本追赶频繁"
+          description: "客户端 version 落后触发 catchUp 速率 > 5/s，检查通知链路"
+
+      # Redis 发布失败（降级为仅本地事件，跨实例通知失效）
+      - alert: ConfigRedisPublishFailed
+        expr: sum(rate(redis_publish_failed_total[1m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: config-governance
+        annotations:
+          summary: "Redis 广播失败"
+          description: "配置中心 Redis publish 失败，跨实例通知降级为仅本地"
+
+      # HikariCP 连接池等待
+      - alert: ConfigDbPoolPending
+        expr: hikaricp_connections_pending{application="config-governance"} > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: config-governance
+        annotations:
+          summary: "配置中心 DB 连接池等待"
+          description: "hikaricp_connections_pending > 0 持续 1m，数据库可能变慢"

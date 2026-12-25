@@ -1,0 +1,21 @@
+# E28 配置中心 Prometheus 采集配置（本地单机）。
+# 配置中心 /actuator/prometheus 需要 Basic 认证：账号在 config.auth.users.<name> 配置 BCrypt 哈希。
+# 这里用 password_file 引用明文密码文件（本地演示用，生产改用 secret 管理）。
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: config-governance
+    metrics_path: /actuator/prometheus
+    basic_auth:
+      username: alice
+      password_file: /etc/prometheus/config_auth_password
+    static_configs:
+      - targets: ['127.0.0.1:8081']
+        labels:
+          app: config-governance
+          env: local

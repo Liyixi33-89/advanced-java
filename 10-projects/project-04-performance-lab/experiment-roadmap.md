@@ -1,4 +1,4 @@
-# 性能实验室实验路线（E01～E27）
+# 性能实验室实验路线（E01～E28）
 
 > 每个实验必须按 **预测 → 实现 → 测试 → 观测 → 结果 → 复盘** 闭环，不能把简单 Demo 的执行时间当作生产压测数据。
 > 2026-12-18 状态：E01～E12 均已在本地真实运行并通过行为断言；2026-12-22 新增 E13（Kafka 多副本与 broker 宕机演练）PASS。资产 PASS，个人能力待评审。依赖集群的实验（E08 MySQL、E09 Redis、E10/E13 Kafka）使用本机真实服务/临时实例，边界见各自 verification.md。
@@ -32,6 +32,7 @@
 | E25 | 配置中心 HTTP 连接级压测 | 200 并发 pull、100 并发长轮询（独立 session + CSRF）、线程不随并发增长 | PASS（配置中心 18081 + MySQL 13306） | [配置 HTTP_LOAD](../project-03-config-governance/HTTP_LOAD.md) |
 | E26 | Prometheus 落地（交易项目） | /actuator/prometheus 暴露 JVM/HikariCP/业务指标；真实 Prometheus 抓取 up=1 | PASS（交易 18082 + Prometheus 2.53.2） | [observability](../project-01-trading-platform/observability/README.md) |
 | E27 | 配置/调度指标接 Micrometer+Prometheus | ConfigMetrics/SchedulerMetrics 桥接 Counter/Gauge → /actuator/prometheus | PASS（配置 45 项 / 调度 44 项） | [配置](../project-03-config-governance/verification.md) / [调度](../project-02-distributed-scheduler/verification.md) |
+| E28 | 配置/调度 Prometheus 采集 + 告警 + SLO | prometheus.yml + alerts.yml（promtool 校验 6/7 条）+ SLO.md；配置中心 Basic 认证抓取 up=1 | PASS（真实 Prometheus 2.53.2） | [配置 observability](../project-03-config-governance/observability/README.md) / [调度 observability](../project-02-distributed-scheduler/observability/README.md) |
 
 统一验证入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e02-e12.ps1`（E10 需要 Kafka 9092，E08 需要 MySQL 13306，E09 需要 Redis 6379；依赖缺失标记 BLOCKED）。
 E13 独立入口：`powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-e13-kafka-replicas.ps1`（脚本自启 3 节点 KRaft，不依赖 9092）。

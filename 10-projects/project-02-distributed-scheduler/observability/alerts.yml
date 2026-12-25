@@ -1,0 +1,85 @@
+# E28 调度平台告警规则（Prometheus alerting rules，语法由 promtool check rules 校验）
+groups:
+  - name: distributed-scheduler
+    interval: 15s
+    rules:
+      - alert: SchedulerDown
+        expr: up{job="distributed-scheduler"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service: distributed-scheduler
+        annotations:
+          summary: "调度平台不可达"
+          description: "Prometheus 连续 30s 抓取 distributed-scheduler 失败（up=0）"
+
+      # 失去 Leader（续约失败/被抢占）——调度会停止触发，必须告警
+      - alert: SchedulerLeaderLost
+        expr: sum(rate(leader_keepalive_failed_total[1m])) > 0
+        for: 1m
+        labels:
+          severity: critical
+          service: distributed-scheduler
+        annotations:
+          summary: "调度 Leader 续约失败"
+          description: "leader.keepalive_failed 增长：etcd 不可用或租约过期，Cron 调度已停止"
+
+      # 非 Leader 长期无法当选（多实例都在抢）
+      - alert: SchedulerCampaignFailure
+        expr: sum(rate(cron_not_leader_total[5m])) > 0 and sum(rate(cron_triggered_total[5m])) == 0
+        for: 5m
+        labels:
+          severity: warning
+          service: distributed-scheduler
+        annotations:
+          summary: "调度无法触发（notLeader 且无触发）"
+          description: "5m 内 cron.not_leader 在增长且 cron.triggered 为 0，检查 etcd/选主"
+
+      # Worker 失败率高
+      - alert: SchedulerWorkerFailureRatioHigh
+        expr: |
+          sum(rate(worker_failed_total[5m])) /
+          clamp_min(sum(rate(worker_executed_total[5m])), 1) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+          service: distributed-scheduler
+        annotations:
+          summary: "Worker 失败率过高"
+          description: "worker.failed / worker.executed > 20% 持续 5m"
+
+      # 备注：执行超时当前计入 worker.failed（WorkerExecutor 对 FAILED 与 TIMEOUT 同一计数），
+      # 没有独立的 worker.timeout 指标；超时排查请结合 worker_failed_total 与任务 timeout_sec。
+
+      # 执行被拒绝（旧 Worker 回报被 fencing 拒绝 / report 失败）
+      - alert: SchedulerReportRejected
+        expr: sum(rate(worker_report_rejected_total[5m])) > 0
+        for: 2m
+        labels:
+          severity: warning
+          service: distributed-scheduler
+        annotations:
+          summary: "Worker 回报被拒绝"
+          description: "worker.report_rejected 增长：重派后旧 Worker 迟到回报被 workerId/attempt 校验拒绝"
+
+      # 拉取不到任务（空轮询过多 → 调度循环空转或任务已清空）
+      - alert: SchedulerPullEmptyHigh
+        expr: sum(rate(worker_pull_empty_total[5m])) > 10
+        for: 5m
+        labels:
+          severity: info
+          service: distributed-scheduler
+        annotations:
+          summary: "Worker 空拉取过多"
+          description: "worker.pull_empty 速率 > 10/s，检查调度循环间隔与任务量"
+
+      # HikariCP 连接池等待
+      - alert: SchedulerDbPoolPending
+        expr: hikaricp_connections_pending{application="distributed-scheduler"} > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: distributed-scheduler
+        annotations:
+          summary: "调度 DB 连接池等待"
+          description: "hikaricp_connections_pending > 0 持续 1m"

@@ -1,0 +1,16 @@
+# E28 调度平台 Prometheus 采集配置（本地单机）。
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: distributed-scheduler
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['127.0.0.1:8082']
+        labels:
+          app: distributed-scheduler
+          env: local
