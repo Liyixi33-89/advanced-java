@@ -114,6 +114,16 @@ BUILD SUCCESS
 
 结论：真实 HTTP 层下并发读取与长轮询均正常，长轮询挂起不随并发新增线程。
 
+## C-P3 版本追赶（丢通知后收敛，2026-12-25）
+
+- `ConfigService.latestVersionOf(appId)`：暴露当前生效版本号。
+- `LongPollingService.listenAsync(appId, clientMd5, waitMs, clientVersion)`：**带 version 的长轮询**——
+  - 客户端 version 落后于当前生效版本（模拟跨实例 Pub/Sub 丢通知、客户端重启）→ **立即返回**最新生效配置：`changedKeys` + `values`/`md5`/`version` + `catchUp=true`，不再挂起等事件；
+  - version 一致 → 与原先一致（挂起等事件/超时）；
+  - `version=null` → 旧行为（兼容）。
+- `ListenRequest` 增加可选字段 `version`；`POST /api/configs/listener` 透传；指标新增 `longpoll.catch_up`。
+- 新增 `ConfigCp3VersionCatchUpTest` 4 项：落后 version 立即追赶（不等 5s，elapsed<1.5s）、客户端带旧 md5/version 在丢通知后收敛到 v2、version 一致不追赶并等事件、null version 保持旧行为。
+
 ## 局限（未做）
 
 - 有 Redis Pub/Sub 与 `DeferredResult` HTTP 长轮询；未验证跨实例丢通知后版本追赶、断线清理（HTTP 压测为无变更超时返回，未测发布唤醒的 HTTP 级表现）。

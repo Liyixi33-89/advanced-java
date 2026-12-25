@@ -138,6 +138,11 @@ public class ConfigService {
         return versions.isEmpty() ? 0 : ((Number) versions.get(0).get("version")).longValue();
     }
 
+    /** 当前生效版本号（供版本追赶判断：客户端报告的 version 落后 → 立即追赶）。 */
+    public long latestVersionOf(long appId) {
+        return latestVersion(appId);
+    }
+
     public List<Map<String, Object>> versions(String tenant, String env, String appName, String namespace) {
         return repository.listVersions(appId(tenant, env, appName, namespace));
     }

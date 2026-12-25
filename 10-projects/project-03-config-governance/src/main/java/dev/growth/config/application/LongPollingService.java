@@ -48,8 +48,26 @@ public class LongPollingService {
      */
     public java.util.concurrent.CompletableFuture<Map<String, Object>> listenAsync(
             long appId, Map<String, String> clientMd5, long waitMs) {
+        return listenAsync(appId, clientMd5, waitMs, null);
+    }
+
+    /**
+     * 带版本追赶的长轮询：客户端上报自己生效的 version。
+     * - 若 clientVersion 落后于当前生效版本（例如跨实例通知丢失、客户端长期未收到事件），
+     *   立即返回当前生效配置（changedKeys + values/md5/version + catchUp=true），不再挂起等待；
+     * - 否则与不带 version 的行为一致（等事件或超时）。
+     * 这是「丢通知后的最终收敛」：即使 Pub/Sub 丢消息，客户端下一次长轮询也会带旧 version 追上。
+     */
+    public java.util.concurrent.CompletableFuture<Map<String, Object>> listenAsync(
+            long appId, Map<String, String> clientMd5, long waitMs, Long clientVersion) {
         long effectiveWait = waitMs > 0 ? Math.min(waitMs, defaultWaitMs) : defaultWaitMs;
         metrics.longPollStarted();
+        // 版本追赶：客户端版本落后 → 立即返回最新配置（不依赖变更事件）
+        if (clientVersion != null && clientVersion < configService.latestVersionOf(appId)) {
+            metrics.longPollFinished();
+            metrics.inc("longpoll.catch_up");
+            return java.util.concurrent.CompletableFuture.completedFuture(catchUpResponse(appId, clientMd5));
+        }
         List<String> initial = configService.changedKeys(appId, clientMd5);
         if (!initial.isEmpty()) {
             metrics.longPollFinished();
@@ -126,6 +144,19 @@ public class LongPollingService {
             out.put("values", pull.get("values"));
             out.put("version", pull.get("version"));
         }
+        return out;
+    }
+
+    /** 版本追赶响应：始终带最新 values/md5/version，并标记 catchUp=true。 */
+    private Map<String, Object> catchUpResponse(long appId, Map<String, String> clientMd5) {
+        Map<String, Object> pull = configService.pullByAppId(appId);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("appId", appId);
+        out.put("changedKeys", configService.changedKeys(appId, clientMd5));
+        out.put("md5", pull.get("md5"));
+        out.put("values", pull.get("values"));
+        out.put("version", pull.get("version"));
+        out.put("catchUp", true);
         return out;
     }
 }

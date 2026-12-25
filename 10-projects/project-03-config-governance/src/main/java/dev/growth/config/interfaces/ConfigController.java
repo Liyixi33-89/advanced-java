@@ -54,7 +54,7 @@ public class ConfigController {
                                   long targetVersion) { }
 
     public record ListenRequest(String tenant, String env, String appName, String namespace,
-                                long appId, Map<String, String> md5, Long waitMs) { }
+                                long appId, Map<String, String> md5, Long waitMs, Long version) { }
 
     private static String orDefault(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value;
@@ -139,7 +139,7 @@ public class ConfigController {
         org.springframework.web.context.request.async.DeferredResult<ApiResult<Map<String, Object>>> deferred =
                 new org.springframework.web.context.request.async.DeferredResult<>(
                         Math.max(waitMs, 1000) + 2000);
-        longPollingService.listenAsync(appId, request.md5(), waitMs)
+        longPollingService.listenAsync(appId, request.md5(), waitMs, request.version())
                 .whenComplete((data, error) -> {
                     if (error != null) {
                         deferred.setErrorResult(ApiResult.fail("5000", "long poll failed"));

@@ -37,7 +37,7 @@
 - [x] 可观测性指标（`ConfigMetrics` + `GET /api/configs/metrics`：长轮询活跃/唤醒/超时、发布数、Redis 降级数）
 - [x] Redis 宕机演练（`publish` 降级返回 false 不阻塞；本地长轮询仍唤醒）
 - [x] HTTP 连接级压测（200 并发 pull 1467ms、100 并发长轮询 6082ms、线程 254→248；见 [HTTP_LOAD.md](HTTP_LOAD.md)）
-- [ ] 跨实例丢通知版本追赶（Redis Pub/Sub 丢失后客户端如何收敛到最新版本）
+- [x] 跨实例丢通知版本追赶（长轮询带 `version`，落后即立即返回 `catchUp=true` + 最新值；`ConfigCp3VersionCatchUpTest` 4 项）
 
 ## C-P4（未开始）
 
