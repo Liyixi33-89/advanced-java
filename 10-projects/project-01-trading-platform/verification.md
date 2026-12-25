@@ -170,9 +170,21 @@ BUILD SUCCESS
 - 新增 2 项测试：`cachedQuotaAvoidsRedisWithinIntervalThenRefreshes`（间隔内时间戳不变、超间隔重新同步）、`cachedQuotaUpdatesWhenSecondInstanceJoins`（新实例加入后超过间隔能看到配额减半）。
 - 集群配额测试 8 → 10 项（`ClusterQuotaClientTest` 8 + `ClusterQuotaOrderGuardTest` 2）。
 
+## 第六轮追加：Prometheus 落地（E26，2026-12-25）
+
+见 [observability/README.md](observability/README.md)。
+
+- 依赖 `io.micrometer:micrometer-registry-prometheus`（BOM 1.12.5）；`application.yml` 暴露 `prometheus` 端点 + 通用标签 `application=trading-platform`。
+- 真实启动（18082）后 `/actuator/prometheus` 输出 21481 字节，含 `jvm_memory_used_bytes`、`hikaricp_connections`、`http_server_requests_seconds`、`trading_latency_seconds`、`http_requests_total`、`process_cpu_usage`。
+- 真实 Prometheus 2.53.2 抓取：`up{job="trading-platform"}=1`，HikariCP 指标序列 1 条。
+- 新增 `PrometheusEndpointTest`（MockMvc，需 `@AutoConfigureObservability`）；`tools/verify-e26-prometheus.ps1` 端到端脚本；`observability/prometheus.yml` + `grafana-dashboard.json`（10 面板）。
+- 关键坑：Spring Boot 3 在测试中默认禁用 observability 导出（`management.defaults.metrics.export.enabled=false`）→ 测试必须加 `@AutoConfigureObservability`，否则 `/actuator/prometheus` 404。
+
 ## 局限与未完成
 
 - 交易项目仅接入 Kafka；[E13](../project-04-performance-lab/e13-kafka-replicas/verification.md) 和 [E15](../project-04-performance-lab/e15-rocketmq-transaction/verification.md) 是独立机制实验，未覆盖交易链路的故障恢复。
+- Prometheus 指标仅暴露与单次抓取验证；未做告警规则、SLO/Error Budget、Grafana 面板真实导入验证。
+- 配置/调度项目的指标仍是内存计数（`/api/configs/metrics`、`/api/metrics`），未接 Micrometer/Prometheus。
 - `KafkaEventConsumer` 的 `KafkaConsumer` 未做 rebalance 测试（单消费者）；
 - Redis 限流已支持固定窗口与 ZSet 滑动窗口；集群配额已接入请求链但仅单进程测试（两实例用两个 `ClusterQuotaClient` 对象模拟）；熔断仍为单实例状态机。
 - 降级开关已支持定时刷新，但未做交易 ↔ 配置中心真实进程联调（配置中心需 Basic 认证）。
